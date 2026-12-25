@@ -4,7 +4,7 @@
 
 Myat-Kaung is a shop accounting web application for purchases, sales, stock, and double-entry journals. The API is `server`. The web app is `web`. Production hosting uses the multi-stage `Containerfile` (api, migrate, web) and `deploy/Caddyfile` as a reverse proxy in front of the API.
 
-[မြန်မာလို စတင်အသုံးပြုနည်း](docs/GETTING-STARTED.my.md) · [Getting started (Burmese)](docs/GETTING-STARTED.my.md) · [လိုင်စင် / License](LICENSE) · [ပါဝင်ကူညီရန် / Contributing](CONTRIBUTING.md) · [ဖြန့်ချိရန် လမ်းညွှန် / Release guide](docs/RELEASE.my.md)
+[မြန်မာလို စတင်အသုံးပြုနည်း](docs/GETTING-STARTED.my.md) · [Getting started (Burmese)](docs/GETTING-STARTED.my.md) · [စာရွက်စာတမ်းများ / Documentation](docs/README.md) · [လိုင်စင် / License](LICENSE) · [ပါဝင်ကူညီရန် / Contributing](CONTRIBUTING.md) · [ဖြန့်ချိရန် လမ်းညွှန် / Release guide](docs/RELEASE.my.md)
 
 ဤ project ၏ မူရင်း code ကို GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later) ဖြင့် ဖြန့်ချိရန် သတ်မှတ်ထားပါသည်။ အသေးစိတ်ကို LICENSE တွင် ဖတ်ရှုပါ။ ပြင်ဆင်ထားသော version ကို ဖြန့်ဝေခြင်း သို့မဟုတ် ကွန်ရက်မှတစ်ဆင့် အသုံးပြုခွင့်ပေးခြင်းအတွက် လိုင်စင်ပါ သက်ဆိုင်ရာ စည်းကမ်းများကို လိုက်နာရပါမည်။
 
