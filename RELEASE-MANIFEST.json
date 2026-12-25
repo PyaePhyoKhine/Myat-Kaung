@@ -12,6 +12,14 @@
       "sha256": "1a1dbe176bc233b499d35a57db7513f2941c99ab9759f177830c9149be99005b"
     },
     {
+      "path": ".github/dependabot.yml",
+      "sha256": "7635171c4f8120959540f51240b5dc971fe8af365c8659a76dbebc383ca4f6a7"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "147a8e6cb76e22e2e3e2d5440104aad64eb3c41b8ff0d4021a7e9c19c0540335"
+    },
+    {
       "path": ".gitignore",
       "sha256": "6a1b53a2fb908ba96af64771680c79d28eeaa62e24ce1c75bcd7d0d640f37ca0"
     },
@@ -20,24 +28,12 @@
       "sha256": "69d7029d2b9469738be4c5735518094570b033bae852c52e0acfbd6c9d3fc2d6"
     },
     {
-      "path": "CONTRIBUTING.md",
-      "sha256": "3663c47a15bddc3802f1077b799d989ca0bdc3364c9cb82301ae5eb2c8d968e2"
-    },
-    {
       "path": "Containerfile",
       "sha256": "7381264b7ec4fb97a07f968e92b61bb044dc096e4e60064f1b36156ab4cf26dc"
     },
     {
-      "path": "LICENSE",
-      "sha256": "28f41f8211f3548c36842b6914ea8bc99871b9fc4b0d96aaa3d39ff727ef3e15"
-    },
-    {
-      "path": "README.md",
-      "sha256": "fab22c4db58c8290432b8f02c6a36ca833399515a95cee94b1700dce8511693f"
-    },
-    {
-      "path": "SECURITY.md",
-      "sha256": "c79ce38d1d4ed981816f344a1d48ba051b3c0a68272102856f1f5b36af73cb3b"
+      "path": "CONTRIBUTING.md",
+      "sha256": "3663c47a15bddc3802f1077b799d989ca0bdc3364c9cb82301ae5eb2c8d968e2"
     },
     {
       "path": "deploy/Caddyfile",
@@ -64,6 +60,10 @@
       "sha256": "204ec940070e66287e66e986d742002774eb44552a139ba1b71d2e8551f4f8c4"
     },
     {
+      "path": "LICENSE",
+      "sha256": "28f41f8211f3548c36842b6914ea8bc99871b9fc4b0d96aaa3d39ff727ef3e15"
+    },
+    {
       "path": "package-lock.json",
       "sha256": "32fa835db25146b57c08c669aabe416898af59f0f8edf6be8b997395eb15121c"
     },
@@ -72,8 +72,16 @@
       "sha256": "fe49a91c7df788e06946b1594cdfec4b7c036f78043cb4cd596335c293e82442"
     },
     {
+      "path": "README.md",
+      "sha256": "fab22c4db58c8290432b8f02c6a36ca833399515a95cee94b1700dce8511693f"
+    },
+    {
       "path": "scripts/setup.mjs",
       "sha256": "536149af9df34ed3f3eb3fddc7c40434d314c1aad6580000392e412db91a0bd2"
+    },
+    {
+      "path": "SECURITY.md",
+      "sha256": "c79ce38d1d4ed981816f344a1d48ba051b3c0a68272102856f1f5b36af73cb3b"
     },
     {
       "path": "server/.env.example",
@@ -692,10 +700,6 @@
       "sha256": "966ae5d0913633fee2408b8acb20558cf37920a3131be48ac54a8d592789d508"
     },
     {
-      "path": "web/src/App.tsx",
-      "sha256": "c44a55e2810e3cdec2bead1231ee9520df66bc6b51b015b62bcf421006d9106d"
-    },
-    {
       "path": "web/src/api.test.ts",
       "sha256": "f6ba53de9773679ec6372fa4242826faeab84bd753c70d2a4ccb4521dbe5e85c"
     },
@@ -704,12 +708,16 @@
       "sha256": "59d94879c36e34445fcd35501fdb2a67079ce966a70e3adb4762052269f3de19"
     },
     {
-      "path": "web/src/auth/AuthContext.tsx",
-      "sha256": "82be09441a37fab6004c995acdcb7f9b8f762e26c88d4ebca55d97993e0ed527"
+      "path": "web/src/App.tsx",
+      "sha256": "c44a55e2810e3cdec2bead1231ee9520df66bc6b51b015b62bcf421006d9106d"
     },
     {
       "path": "web/src/auth/access.ts",
       "sha256": "a5076a99c871107f52c31b5cefebce9e9acd060d8de13501e6c4d174ee97b87a"
+    },
+    {
+      "path": "web/src/auth/AuthContext.tsx",
+      "sha256": "82be09441a37fab6004c995acdcb7f9b8f762e26c88d4ebca55d97993e0ed527"
     },
     {
       "path": "web/src/auth/roles.ts",
@@ -748,6 +756,14 @@
       "sha256": "adc610058aa2b378070194d693b792744b2ea99fbcd44b863e8d6399f56d502c"
     },
     {
+      "path": "web/src/components/lineGridEnter.test.tsx",
+      "sha256": "d1d0cbd26e17acdce426eb9cbfca9ce5ce7fdb02c135be05fb1c701a3e689c65"
+    },
+    {
+      "path": "web/src/components/loanLineGrid.test.tsx",
+      "sha256": "cc7ca8654685b96e50cb3e017cad4b6354237168a20c341585f93e664dfa0c08"
+    },
+    {
       "path": "web/src/components/LoanLineGrid.tsx",
       "sha256": "a61963dcdb2f2718b64cb1494775a84b14f4e376571ee1eaca4cd059400aaa72"
     },
@@ -780,36 +796,20 @@
       "sha256": "402c16149cbecbe56585a284650842e600f49e455451523799b257a56a9b830d"
     },
     {
-      "path": "web/src/components/SaleVoucher.tsx",
-      "sha256": "4548af08743f33b9b7a2168f45a1dedfbd3771d1f76a91bbbe8fca617450a05a"
+      "path": "web/src/components/purchaseLineGridPriceFill.test.tsx",
+      "sha256": "2bba1706869dbe0c1c50d9915cda765d61e7f825e5726eb11a5c9b29486d6b27"
     },
     {
       "path": "web/src/components/SalesLineGrid.tsx",
       "sha256": "dd0a361d996d596429c61c8fe4b9af8122de6a38e9c94c761d1c19a7b8576032"
     },
     {
-      "path": "web/src/components/VoucherImportDialog.test.tsx",
-      "sha256": "5e412a0622d9db2db7ac1163bac2dc22c87456be7981240903e616ce507bbde8"
-    },
-    {
-      "path": "web/src/components/VoucherImportDialog.tsx",
-      "sha256": "ec0e86b66094eca162be5f324b6e5268795e88b5d51f7cd516fb7480b8ba4159"
-    },
-    {
-      "path": "web/src/components/lineGridEnter.test.tsx",
-      "sha256": "d1d0cbd26e17acdce426eb9cbfca9ce5ce7fdb02c135be05fb1c701a3e689c65"
-    },
-    {
-      "path": "web/src/components/loanLineGrid.test.tsx",
-      "sha256": "cc7ca8654685b96e50cb3e017cad4b6354237168a20c341585f93e664dfa0c08"
-    },
-    {
-      "path": "web/src/components/purchaseLineGridPriceFill.test.tsx",
-      "sha256": "2bba1706869dbe0c1c50d9915cda765d61e7f825e5726eb11a5c9b29486d6b27"
-    },
-    {
       "path": "web/src/components/salesLineGridCap.test.tsx",
       "sha256": "95b068567460ac76e5d9ebc3558c033b3051bcd9fce84589a52f947ddc02aedf"
+    },
+    {
+      "path": "web/src/components/SaleVoucher.tsx",
+      "sha256": "4548af08743f33b9b7a2168f45a1dedfbd3771d1f76a91bbbe8fca617450a05a"
     },
     {
       "path": "web/src/components/ui/Badge.tsx",
@@ -848,6 +848,10 @@
       "sha256": "c798a54a40eb67945d852c49293a571832ff0f45101b9d1ee21ff26f0ba7a8ca"
     },
     {
+      "path": "web/src/components/ui/index.ts",
+      "sha256": "c64d2b5921ba39ac7da516fa2926a3283e83960afd19397aa61c1e9571d3fec1"
+    },
+    {
       "path": "web/src/components/ui/InlineAlert.tsx",
       "sha256": "da614ff43d25af43f3f3bd2a10448b7bece0fedfd1dc85161618eb9f5d5c2558"
     },
@@ -876,12 +880,12 @@
       "sha256": "c570714eae6db90d5a9f23206302963477e41416b6e838e8e7d330af57dbbeeb"
     },
     {
-      "path": "web/src/components/ui/index.ts",
-      "sha256": "c64d2b5921ba39ac7da516fa2926a3283e83960afd19397aa61c1e9571d3fec1"
-    },
-    {
       "path": "web/src/components/voucher/BuyerPanel.tsx",
       "sha256": "367bbd9ef2301872a7c1103cf090f92a387b34f8183813ad47f972897d539dc0"
+    },
+    {
+      "path": "web/src/components/voucher/config.tsx",
+      "sha256": "a7eb2127fd9d8fb721d4b884cd323d681ee6d390c44afbd252b5ace4d54d9137"
     },
     {
       "path": "web/src/components/voucher/PaymentsPanel.tsx",
@@ -916,8 +920,12 @@
       "sha256": "09fee36b74b9d6e0ae22ccdc2c9483bbdfe26a6988590edc1aa68a5d9b99e16a"
     },
     {
-      "path": "web/src/components/voucher/config.tsx",
-      "sha256": "a7eb2127fd9d8fb721d4b884cd323d681ee6d390c44afbd252b5ace4d54d9137"
+      "path": "web/src/components/VoucherImportDialog.test.tsx",
+      "sha256": "5e412a0622d9db2db7ac1163bac2dc22c87456be7981240903e616ce507bbde8"
+    },
+    {
+      "path": "web/src/components/VoucherImportDialog.tsx",
+      "sha256": "ec0e86b66094eca162be5f324b6e5268795e88b5d51f7cd516fb7480b8ba4159"
     },
     {
       "path": "web/src/index.css",
@@ -1100,12 +1108,12 @@
       "sha256": "4789364230a7893ec1a23150fbb86df61659f914d706b2f5fb809b1d6631aa1a"
     },
     {
-      "path": "web/src/lib/payStatus.ts",
-      "sha256": "63661be74511461bdc07a31d61ee18903c455854f0d3b0cd3f81b4ab2fc5b381"
-    },
-    {
       "path": "web/src/lib/paymentEvents.ts",
       "sha256": "04142450a3ce5f65633ddb2a517cfeb89c55b9daa26572dbc29867aa60c1f2b1"
+    },
+    {
+      "path": "web/src/lib/payStatus.ts",
+      "sha256": "63661be74511461bdc07a31d61ee18903c455854f0d3b0cd3f81b4ab2fc5b381"
     },
     {
       "path": "web/src/lib/printLayout.ts",
@@ -1228,6 +1236,22 @@
       "sha256": "e75f067063441f643c26b0801be4f6a07d878ebd135b80f7fc8ba8d6b7cce96c"
     },
     {
+      "path": "web/src/pages/accounting/AccountsPage.tsx",
+      "sha256": "939e33f22854ff7589a5bb9ccb43a6a065025a033c6c32597d6dfb81a920fe3c"
+    },
+    {
+      "path": "web/src/pages/accounting/JournalPage.tsx",
+      "sha256": "98af81bcd1d535ed8015d99b85682525d145ad830f40cf58a6d78a01b3b74239"
+    },
+    {
+      "path": "web/src/pages/accounting/LedgerPage.tsx",
+      "sha256": "aecf8a175545e1ac152891c5a9d279ffa0c67e14fb7b8126b30c958a9646b638"
+    },
+    {
+      "path": "web/src/pages/accounting/StatementsPage.tsx",
+      "sha256": "3ecf1b7d27a1d8185bcad5d6471382de354980a1b7a410ba21546720ef55af5b"
+    },
+    {
       "path": "web/src/pages/AuditPage.tsx",
       "sha256": "971c8a7289f65cf731f342dac7bc49f2053e204ebf83553300726d16bfba998e"
     },
@@ -1270,6 +1294,10 @@
     {
       "path": "web/src/pages/CustomersPage.tsx",
       "sha256": "d747cb78460528f61dedebd6967cd341dc25baa21d0420c5b1922d83eaad1f04"
+    },
+    {
+      "path": "web/src/pages/entryDateDefaults.test.tsx",
+      "sha256": "16fafd536d5f394b46b58f0ecd1672d20b2fbee1b6be04391114aa34782f9418"
     },
     {
       "path": "web/src/pages/HomePage.test.tsx",
@@ -1324,16 +1352,16 @@
       "sha256": "18e23c8078f396934a990a8acf1414ced647b3098e2acdbb8eac5cb565db1e02"
     },
     {
+      "path": "web/src/pages/SalesEntryPage.tsx",
+      "sha256": "fae5467f4bd272a6bdf8da548baf327f85a049683b19e4a145809739fe7b8f87"
+    },
+    {
       "path": "web/src/pages/SaleTransactionDetailPage.tsx",
       "sha256": "a5fc44f89c3c50a7121b41cbd73cb9fd18221c167a4e1f0ac28dac0154b21e2c"
     },
     {
       "path": "web/src/pages/SaleTransactionsPage.tsx",
       "sha256": "ae69c3a3de5a88e125f151b7219696ba805e10943f74c412fb06af24758ffef1"
-    },
-    {
-      "path": "web/src/pages/SalesEntryPage.tsx",
-      "sha256": "fae5467f4bd272a6bdf8da548baf327f85a049683b19e4a145809739fe7b8f87"
     },
     {
       "path": "web/src/pages/SettingsPage.tsx",
@@ -1366,26 +1394,6 @@
     {
       "path": "web/src/pages/UsersPage.tsx",
       "sha256": "21eb4530e3416a12377efef22b1aa8cc379bd0620c99567a575025387088d846"
-    },
-    {
-      "path": "web/src/pages/accounting/AccountsPage.tsx",
-      "sha256": "939e33f22854ff7589a5bb9ccb43a6a065025a033c6c32597d6dfb81a920fe3c"
-    },
-    {
-      "path": "web/src/pages/accounting/JournalPage.tsx",
-      "sha256": "98af81bcd1d535ed8015d99b85682525d145ad830f40cf58a6d78a01b3b74239"
-    },
-    {
-      "path": "web/src/pages/accounting/LedgerPage.tsx",
-      "sha256": "aecf8a175545e1ac152891c5a9d279ffa0c67e14fb7b8126b30c958a9646b638"
-    },
-    {
-      "path": "web/src/pages/accounting/StatementsPage.tsx",
-      "sha256": "3ecf1b7d27a1d8185bcad5d6471382de354980a1b7a410ba21546720ef55af5b"
-    },
-    {
-      "path": "web/src/pages/entryDateDefaults.test.tsx",
-      "sha256": "16fafd536d5f394b46b58f0ecd1672d20b2fbee1b6be04391114aa34782f9418"
     },
     {
       "path": "web/src/pages/voucherDetail.test.tsx",
