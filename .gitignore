@@ -1,0 +1,54 @@
+# Dependencies
+node_modules/
+
+# Separate local release copy
+/public-release/
+
+# Environment variables / Secrets
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+build/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Database backups and private uploads
+backups/
+backup/
+var/receipts/
+var/receipts-staging/
+*.dump
+*.bak
+
+# Secret keys
+*.pem
+*.key
+
+# Operating system
+.DS_Store
+Thumbs.db
+server/var/receipts/
+server/var/receipts-staging/
+
+# Local AI editor settings
+.claude/
+.cursor/
+
+# Local Git metadata backups
+.git-old-*/
+
+# Additional private files
+*.secret
+*.token
+*.credentials

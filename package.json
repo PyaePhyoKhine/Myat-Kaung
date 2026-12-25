@@ -1,0 +1,23 @@
+{
+  "name": "myat-kaung-accounting",
+  "private": true,
+  "version": "0.1.0",
+  "license": "AGPL-3.0-or-later",
+  "description": "မြတ်ကောင်း accounting — masters, purchases, sales, stock, and double-entry books",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "install:all": "npm install --prefix server && npm install --prefix web",
+    "db:push": "npm run db:push --prefix server",
+    "db:migrate": "npm run db:migrate --prefix server",
+    "db:migrate:status": "npm run db:migrate:status --prefix server",
+    "test": "npm run test --prefix server && npm run test --prefix web",
+    "db:studio": "npm run db:studio --prefix server",
+    "dev:api": "npm run dev --prefix server",
+    "dev:web": "npm run dev --prefix web",
+    "build": "npm run build --prefix server && npm run build --prefix web",
+    "dev:all": "concurrently -k -s first npm:dev:api npm:dev:web"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

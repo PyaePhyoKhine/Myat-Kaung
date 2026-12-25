@@ -1,0 +1,858 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  name         String?
+  /// ADMIN | ENTRY | READ_ONLY
+  role         String   @default("ADMIN")
+  /// Module access and voucher row scope. Null uses the role default.
+  permissions  Json?    @map("permissions")
+  /// Bumped on password change so older JWTs stop working.
+  tokenVersion Int      @default(0) @map("token_version")
+  /// Last voucher date this user saved. Used when ShopSetting.defaultDateMode is LAST_USED.
+  lastUsedVoucherDate DateTime? @map("last_used_voucher_date") @db.Date
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  auditLogs AuditLog[]
+  buyer     Buyer?
+
+  @@map("users")
+}
+
+/// ပြုပြင်မှတ်တမ်း (who changed what)
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?  @map("user_id")
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// Snapshot of the actor email at write time (kept if the user row is later deleted).
+  userEmail  String?  @map("user_email")
+  action     String
+  resource   String
+  resourceId String?  @map("resource_id")
+  details    String?  @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([resource, createdAt])
+  @@map("audit_logs")
+}
+
+/// ဝယ်သူဘက် ဝယ်ကုန်သွင်းသူ
+model Supplier {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  transactions PurchaseTransaction[]
+  openingVouchers OpeningStockVoucher[]
+  loans LoanVoucher[]
+
+  @@map("suppliers")
+}
+
+/// ဝယ်တဲ့လူ / ဝန်ထမ်း (master)
+model Buyer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  userId    String?  @unique @map("user_id")
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  purchases PurchaseTransaction[]
+  sales     SaleTransaction[]
+  loanVouchers LoanVoucher[]
+  loanLines    LoanLine[]
+
+  @@map("buyers")
+}
+
+/// ရောင်းမှု ဖောက်သည်
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  transactions SaleTransaction[]
+  loans LoanVoucher[]
+
+  @@map("customers")
+}
+
+model Item {
+  id        String   @id @default(cuid())
+  code      String?  @unique
+  name      String
+  /// အနည်းဆုံးလက်ကျန်။ မထားရင် သတိပေးချက် မထွက်ပါ။
+  minQty    Decimal? @map("min_qty") @db.Decimal(18, 6)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  units        ItemUnit[]
+  purchaseLines PurchaseLine[]
+  saleLines    SaleLine[]
+  stockEntries StockLedgerEntry[]
+  stockAdjustments StockAdjustment[]
+  transferLines StockTransferLine[]
+  openingLines OpeningStockLine[]
+  costLayers InventoryCostLayer[]
+  salesReturnLines SalesReturnLine[]
+  purchaseReturnLines PurchaseReturnLine[]
+  loanLines LoanLine[]
+
+  @@map("items")
+}
+
+/// ယူနစ်တစ်ခုချင်းစီ — base နဲ့ ပြောင်းနှုန်း၊ ဝယ်ဈေး၊ ရောင်းဈေး
+model ItemUnit {
+  id               String   @id @default(cuid())
+  itemId           String   @map("item_id")
+  item             Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  code             String
+  label            String
+  quantityInBase   Decimal  @map("quantity_in_base") @db.Decimal(18, 6)
+  purchasePrice    Decimal  @map("purchase_price") @db.Decimal(18, 2)
+  salePrice        Decimal  @default(0) @map("sale_price") @db.Decimal(18, 2)
+  sortOrder        Int      @default(0) @map("sort_order")
+
+  purchaseLines PurchaseLine[]
+  saleLines     SaleLine[]
+  stockAdjustments StockAdjustment[]
+  transferLines StockTransferLine[]
+  openingLines OpeningStockLine[]
+  salesReturnLines SalesReturnLine[]
+  purchaseReturnLines PurchaseReturnLine[]
+  loanLines LoanLine[]
+
+  @@unique([itemId, code])
+  @@map("item_units")
+}
+
+model StockAdjustment {
+  id             String   @id @default(cuid())
+  itemId         String   @map("item_id")
+  item           Item     @relation(fields: [itemId], references: [id])
+  unitId         String   @map("unit_id")
+  unit           ItemUnit @relation(fields: [unitId], references: [id])
+  adjustmentDate DateTime @map("adjustment_date") @db.Date
+  adjustmentType String   @map("adjustment_type")
+  quantity       Decimal  @db.Decimal(18, 6)
+  qtyBaseSigned  Decimal  @map("qty_base_signed") @db.Decimal(18, 6)
+  locationId     String?  @map("location_id")
+  location       InventoryLocation? @relation(fields: [locationId], references: [id])
+  note           String?
+  /// ပစ္စည်းပိုတွေ့လျှင် အတည်ပြုထားသော တစ်ယူနစ်ကုန်ကျတန်ဖိုး။ မအတည်ပြုရင် စာရင်းမတင်ပါ။
+  unitCost       Decimal? @map("unit_cost") @db.Decimal(18, 2)
+  costConfirmed  Boolean  @default(false) @map("cost_confirmed")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([itemId, adjustmentDate])
+  @@index([locationId])
+  @@map("stock_adjustments")
+}
+
+model PurchaseTransaction {
+  id           String   @id @default(cuid())
+  supplierId   String   @map("supplier_id")
+  supplier     Supplier @relation(fields: [supplierId], references: [id])
+  buyerId      String?  @map("buyer_id")
+  buyer        Buyer?   @relation(fields: [buyerId], references: [id])
+  purchaseDate DateTime @map("purchase_date") @db.Date
+  sequence     Int      @default(1)
+  totalAmount  Decimal  @default(0) @map("total_amount") @db.Decimal(18, 2)
+  paidAmount   Decimal  @default(0) @map("paid_amount") @db.Decimal(18, 2)
+  returnCredit Decimal  @default(0) @map("return_credit") @db.Decimal(18, 2)
+  apStatus     String   @default("OPEN") @map("ap_status")
+  /// GRID | COMPANY_INVOICE_T2 | COMPANY_INVOICE_T3
+  entrySource          String  @default("GRID") @map("entry_source")
+  /// Supplier's own invoice / reference number (company invoice)
+  supplierInvoiceRef   String? @map("supplier_invoice_ref")
+  /// COMPANY_INVOICE_T3: payable total = sum(line amounts) × (1 − this%/100). Otherwise 0.
+  supplierSubtotalDiscountPercent Decimal @default(0) @map("supplier_subtotal_discount_percent") @db.Decimal(9, 4)
+  locationId   String?  @map("location_id")
+  location     InventoryLocation? @relation(fields: [locationId], references: [id])
+  note         String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  lines           PurchaseLine[]
+  payments        PurchasePayment[]
+  returns         PurchaseReturn[] @relation("PurchaseReturnSource")
+  appliedReturns  PurchaseReturn[] @relation("PurchaseReturnAppliedTo")
+
+  @@unique([supplierId, purchaseDate, sequence])
+  @@index([supplierId, purchaseDate])
+  @@index([apStatus, purchaseDate])
+  @@map("purchase_transactions")
+}
+
+model PurchasePayment {
+  id            String              @id @default(cuid())
+  transactionId String              @map("transaction_id")
+  transaction   PurchaseTransaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  paymentDate   DateTime            @map("payment_date") @db.Date
+  amount        Decimal             @db.Decimal(18, 2)
+  note          String?
+  moneyAccountId String             @map("money_account_id")
+  moneyAccount   MoneyAccount       @relation(fields: [moneyAccountId], references: [id])
+  createdAt     DateTime            @default(now()) @map("created_at")
+
+  @@index([transactionId, paymentDate])
+  @@map("purchase_payments")
+}
+
+model PurchaseLine {
+  id            String                @id @default(cuid())
+  transactionId String                @map("transaction_id")
+  transaction   PurchaseTransaction   @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  itemId        String                @map("item_id")
+  item          Item                  @relation(fields: [itemId], references: [id])
+  unitId        String                @map("unit_id")
+  unit          ItemUnit              @relation(fields: [unitId], references: [id])
+  quantity      Decimal               @db.Decimal(18, 6)
+  unitPrice     Decimal               @map("unit_price") @db.Decimal(18, 2)
+  /// 0–100; line amount = qty * unitPrice * (1 - discountPercent/100)
+  discountPercent Decimal             @default(0) @map("discount_percent") @db.Decimal(9, 4)
+  lineAmount    Decimal               @map("line_amount") @db.Decimal(18, 2)
+  sortOrder     Int                   @default(0) @map("sort_order")
+  bookOrder     Int?                  @map("book_order")
+  /// Set when this line was converted from a loan. Stock already moved on the loan.
+  loanLineId    String?               @map("loan_line_id")
+  loanLine      LoanLine?             @relation(fields: [loanLineId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  returnLines PurchaseReturnLine[]
+
+  @@index([transactionId])
+  @@index([loanLineId])
+  @@map("purchase_lines")
+}
+
+model SaleTransaction {
+  id          String    @id @default(cuid())
+  customerId  String    @map("customer_id")
+  customer    Customer  @relation(fields: [customerId], references: [id])
+  buyerId     String?   @map("buyer_id")
+  buyer       Buyer?    @relation(fields: [buyerId], references: [id])
+  saleDate    DateTime  @map("sale_date") @db.Date
+  sequence    Int       @default(1)
+  totalAmount Decimal   @default(0) @map("total_amount") @db.Decimal(18, 2)
+  receivedAmount Decimal @default(0) @map("received_amount") @db.Decimal(18, 2)
+  returnCredit   Decimal @default(0) @map("return_credit") @db.Decimal(18, 2)
+  arStatus     String    @default("OPEN") @map("ar_status")
+  /// GRID | CUSTOMER_INVOICE_T1 | CUSTOMER_INVOICE_T2
+  entrySource  String    @default("GRID") @map("entry_source")
+  customerInvoiceRef String? @map("customer_invoice_ref")
+  /// CUSTOMER_INVOICE_T1: receivable total = sum(line amounts) × (1 − this%/100). Otherwise 0.
+  saleSubtotalDiscountPercent Decimal @default(0) @map("sale_subtotal_discount_percent") @db.Decimal(9, 4)
+  locationId  String?  @map("location_id")
+  location    InventoryLocation? @relation(fields: [locationId], references: [id])
+  note        String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  lines SaleLine[]
+  payments SalePayment[]
+  returns SalesReturn[] @relation("SalesReturnSource")
+  appliedReturns SalesReturn[] @relation("SalesReturnAppliedTo")
+
+  @@unique([customerId, saleDate, sequence])
+  @@index([customerId, saleDate])
+  @@index([arStatus, saleDate])
+  @@map("sale_transactions")
+}
+
+model SaleLine {
+  id            String           @id @default(cuid())
+  transactionId String           @map("transaction_id")
+  transaction   SaleTransaction  @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  itemId        String           @map("item_id")
+  item          Item             @relation(fields: [itemId], references: [id])
+  unitId        String           @map("unit_id")
+  unit          ItemUnit         @relation(fields: [unitId], references: [id])
+  quantity      Decimal          @db.Decimal(18, 6)
+  unitPrice     Decimal          @map("unit_price") @db.Decimal(18, 2)
+  /// 0–100; line amount = qty * unitPrice * (1 - discountPercent/100)
+  discountPercent Decimal        @default(0) @map("discount_percent") @db.Decimal(9, 4)
+  lineAmount    Decimal          @map("line_amount") @db.Decimal(18, 2)
+  sortOrder     Int              @default(0) @map("sort_order")
+  bookOrder     Int?             @map("book_order")
+  /// Provisional FIFO cost when sold below stock. Recosted when a later purchase arrives.
+  provisionalUnitCost Decimal?   @map("provisional_unit_cost") @db.Decimal(18, 2)
+  costConfirmed Boolean          @default(true) @map("cost_confirmed")
+  /// Set when this line was converted from a loan. Stock already moved on the loan.
+  loanLineId    String?          @map("loan_line_id")
+  loanLine      LoanLine?        @relation(fields: [loanLineId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  returnLines SalesReturnLine[]
+
+  @@index([transactionId])
+  @@index([loanLineId])
+  @@map("sale_lines")
+}
+
+model SalePayment {
+  id            String           @id @default(cuid())
+  transactionId String           @map("transaction_id")
+  transaction   SaleTransaction  @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  paymentDate   DateTime         @map("payment_date") @db.Date
+  amount        Decimal          @db.Decimal(18, 2)
+  note          String?
+  moneyAccountId String          @map("money_account_id")
+  moneyAccount   MoneyAccount    @relation(fields: [moneyAccountId], references: [id])
+  createdAt     DateTime         @default(now()) @map("created_at")
+
+  @@index([transactionId, paymentDate])
+  @@map("sale_payments")
+}
+
+/// အရောင်းဘောက်ချာ ပုံစံ — ပရင့်တိုင်း မပြောင်းဘဲ ဒီတစ်ခုကို သုံးသည်
+model PrintLayout {
+  id           String   @id @default("sale")
+  shopName     String   @default("မြတ်ကောင်း") @map("shop_name")
+  title        String   @default("အရောင်းဘောက်ချာ")
+  contact      String   @default("")
+  footer       String   @default("ကျေးဇူးတင်ပါသည်")
+  fontSizePt   Decimal  @default(12) @map("font_size_pt") @db.Decimal(5, 2)
+  rowSpacingPt Decimal  @default(3) @map("row_spacing_pt") @db.Decimal(5, 2)
+  paperSize    String   @default("A5") @map("paper_size")
+  columns      Json
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("print_layouts")
+}
+
+/// ဆိုင် / ဂိုဒေါင် — စတော့ခ်ထားတဲ့နေရာ
+model InventoryLocation {
+  id        String   @id
+  code      String   @unique
+  name      String
+  /// SHOP | WAREHOUSE
+  kind      String
+  isDefault Boolean  @default(false) @map("is_default")
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  ledgerEntries StockLedgerEntry[]
+  adjustments   StockAdjustment[]
+  purchases     PurchaseTransaction[]
+  sales         SaleTransaction[]
+  transfersFrom StockTransfer[] @relation("TransferFrom")
+  transfersTo   StockTransfer[] @relation("TransferTo")
+  openingVouchers OpeningStockVoucher[]
+  costLayers    InventoryCostLayer[]
+  salesReturns  SalesReturn[]
+  purchaseReturns PurchaseReturn[]
+  loans         LoanVoucher[]
+
+  @@map("inventory_locations")
+}
+
+/// ဂိုဒေါင်ချင်း လွှဲပြောင်း
+model StockTransfer {
+  id             String   @id @default(cuid())
+  transferDate   DateTime @map("transfer_date") @db.Date
+  sequence       Int
+  fromLocationId String   @map("from_location_id")
+  fromLocation   InventoryLocation @relation("TransferFrom", fields: [fromLocationId], references: [id])
+  toLocationId   String   @map("to_location_id")
+  toLocation     InventoryLocation @relation("TransferTo", fields: [toLocationId], references: [id])
+  note           String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  lines StockTransferLine[]
+
+  @@unique([transferDate, sequence])
+  @@index([fromLocationId, transferDate])
+  @@index([toLocationId, transferDate])
+  @@map("stock_transfers")
+}
+
+model StockTransferLine {
+  id         String        @id @default(cuid())
+  transferId String        @map("transfer_id")
+  transfer   StockTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  itemId     String        @map("item_id")
+  item       Item          @relation(fields: [itemId], references: [id])
+  unitId     String        @map("unit_id")
+  unit       ItemUnit      @relation(fields: [unitId], references: [id])
+  quantity   Decimal       @db.Decimal(18, 6)
+  qtyBase    Decimal       @map("qty_base") @db.Decimal(18, 6)
+  sortOrder  Int           @default(0) @map("sort_order")
+
+  @@index([transferId])
+  @@map("stock_transfer_lines")
+}
+
+/// စတော့ခ် — အခြေခံယူနစ်နဲ့ လှုပ်ရှားမှု (ဝယ် +၊ ရောင်း −၊ လွှဲပြောင်း)
+model StockLedgerEntry {
+  id         String   @id @default(cuid())
+  itemId     String   @map("item_id")
+  item       Item     @relation(fields: [itemId], references: [id])
+  locationId String?  @map("location_id")
+  location   InventoryLocation? @relation(fields: [locationId], references: [id])
+  qtyBase    Decimal  @map("qty_base") @db.Decimal(18, 6)
+  sourceType String   @map("source_type")
+  sourceId   String   @map("source_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@unique([sourceType, sourceId])
+  @@index([itemId])
+  @@index([locationId, itemId])
+  @@map("stock_ledger_entries")
+}
+
+/// အဖွင့်ကုန်လက်ကျန် — ပုံမှန်အဝယ် မဟုတ်။ ပေးရန်နှင့် အဝယ်စရိတ်သို့ မတင်ပါ။
+model OpeningStockVoucher {
+  id          String   @id @default(cuid())
+  voucherDate DateTime @map("voucher_date") @db.Date
+  sequence    Int
+  locationId  String   @map("location_id")
+  location    InventoryLocation @relation(fields: [locationId], references: [id])
+  supplierId  String?  @map("supplier_id")
+  supplier    Supplier? @relation(fields: [supplierId], references: [id])
+  note        String?
+  totalAmount Decimal  @default(0) @map("total_amount") @db.Decimal(18, 2)
+  /// supplier ကို သိပြီး အမှန်တကယ် ပေးရန်ကျန်သော အပိုင်းသာ။ ကျန်တန်ဖိုးကို အဖွင့်လက်ကျန်အရင်းသို့ တင်သည်။
+  payableAmount Decimal @default(0) @map("payable_amount") @db.Decimal(18, 2)
+  paidAmount  Decimal  @default(0) @map("paid_amount") @db.Decimal(18, 2)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  lines OpeningStockLine[]
+  payments OpeningStockPayment[]
+
+  @@unique([voucherDate, sequence])
+  @@index([locationId, voucherDate])
+  @@map("opening_stock_vouchers")
+}
+
+model OpeningStockLine {
+  id         String   @id @default(cuid())
+  voucherId  String   @map("voucher_id")
+  voucher    OpeningStockVoucher @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  itemId     String   @map("item_id")
+  item       Item     @relation(fields: [itemId], references: [id])
+  unitId     String   @map("unit_id")
+  unit       ItemUnit @relation(fields: [unitId], references: [id])
+  quantity   Decimal  @db.Decimal(18, 6)
+  /// Base quantity at posting time. Later unit-conversion edits do not change this snapshot.
+  qtyBase    Decimal  @map("qty_base") @db.Decimal(18, 6)
+  unitCost   Decimal  @map("unit_cost") @db.Decimal(18, 2)
+  lineAmount Decimal  @map("line_amount") @db.Decimal(18, 2)
+  sortOrder  Int      @default(0) @map("sort_order")
+
+  @@index([voucherId])
+  @@index([itemId])
+  @@map("opening_stock_lines")
+}
+
+/// FIFO အလွှာ — ကျန်အရေအတွက်နှင့် ကျန်တန်ဖိုး။ ဂိုဒေါင်ပြောင်းလျှင် တန်ဖိုးမပြောင်းပါ။
+model InventoryCostLayer {
+  id            String   @id @default(cuid())
+  itemId        String   @map("item_id")
+  item          Item     @relation(fields: [itemId], references: [id])
+  locationId    String   @map("location_id")
+  location      InventoryLocation @relation(fields: [locationId], references: [id])
+  receivedOn    DateTime @map("received_on") @db.Date
+  sortKey       String   @map("sort_key")
+  sourceType    String   @map("source_type")
+  sourceId      String   @map("source_id")
+  qtyRemaining  Decimal  @map("qty_remaining") @db.Decimal(18, 6)
+  costRemaining Decimal  @map("cost_remaining") @db.Decimal(18, 2)
+
+  @@index([itemId, locationId, sortKey])
+  @@index([sourceType, sourceId])
+  @@map("inventory_cost_layers")
+}
+
+/// အရောင်းလိုင်းက ယူသွားသော FIFO တန်ဖိုး။ လွှဲပြောင်းကို ဒီထဲ မသွင်းပါ။
+model InventoryCostAllocation {
+  id         String  @id @default(cuid())
+  itemId     String  @map("item_id")
+  sourceType String  @map("source_type")
+  sourceId   String  @map("source_id")
+  qty        Decimal @db.Decimal(18, 6)
+  cost       Decimal @db.Decimal(18, 2)
+
+  @@index([itemId])
+  @@index([sourceType, sourceId])
+  @@map("inventory_cost_allocations")
+}
+
+/// စာရင်းဇယား — ပိုင်ဆိုင်မှု၊ ပေးရန်၊ အရင်း၊ ဝင်ငွေ၊ စရိတ်
+model Account {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  /// ASSET | LIABILITY | EQUITY | INCOME | EXPENSE
+  type        String
+  /// CASH | AR | AP | INVENTORY | EQUITY | OPENING_EQUITY | SALES | STOCK_GAIN | PURCHASES | COGS | INVENTORY_LOSS | PURCHASE_RETURN_VARIANCE
+  systemRole  String?  @unique @map("system_role")
+  description String?
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  lines JournalLine[]
+  moneyAccount MoneyAccount?
+  expenseVouchers ExpenseVoucher[] @relation("ExpenseAccount")
+
+  @@index([type, code])
+  @@map("accounts")
+}
+
+/// ဂျာနယ် — debit နဲ့ credit ညီရမယ်
+model JournalEntry {
+  id         String   @id @default(cuid())
+  number     Int      @unique
+  entryDate  DateTime @map("entry_date") @db.Date
+  memo       String
+  /// MANUAL | OPENING_STOCK | OPENING_STOCK_PAYMENT | PURCHASE | SALE | PURCHASE_PAYMENT | SALE_PAYMENT | ADJUSTMENT | EXPENSE | SALES_RETURN | PURCHASE_RETURN
+  sourceType String   @map("source_type")
+  sourceId   String?  @map("source_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  lines JournalLine[]
+
+  @@unique([sourceType, sourceId])
+  @@index([entryDate, number])
+  @@map("journal_entries")
+}
+
+model JournalLine {
+  id        String       @id @default(cuid())
+  entryId   String       @map("entry_id")
+  entry     JournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  accountId String       @map("account_id")
+  account   Account      @relation(fields: [accountId], references: [id])
+  debit     Decimal      @default(0) @db.Decimal(18, 2)
+  credit    Decimal      @default(0) @db.Decimal(18, 2)
+  memo      String?
+  sortOrder Int          @default(0) @map("sort_order")
+
+  @@index([entryId, sortOrder])
+  @@index([accountId])
+  @@map("journal_lines")
+}
+
+/// ဆိုင်အပြင်အဆင်။ ရက်ကျော်ရက်အရေအတွက် မထားရင် ရက်ကျော်စာရင်း မပြပါ။
+model ShopSetting {
+  id               String   @id @default("shop")
+  overdueAfterDays Int?     @map("overdue_after_days")
+  /// မှန်လျှင် အသုံးစရိတ်သိမ်းရာတွင် ပြေစာပူးတွဲချက် လိုသည်။
+  requireExpenseReceipt Boolean @default(false) @map("require_expense_receipt")
+  /// BLOCK | WARN | ALLOW. Default BLOCK keeps the current insufficient-stock refusal.
+  negativeStockMode String @default("BLOCK") @map("negative_stock_mode")
+  /// LAST_USED | TODAY
+  defaultDateMode String @default("TODAY") @map("default_date_mode")
+  /// FULL_CREDIT | CASH_DOWN | PARTIAL_PAY | CASH_DOWN_PCT
+  defaultSettlement String @default("FULL_CREDIT") @map("default_settlement")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("shop_settings")
+}
+
+/// ငွေသား သို့မဟုတ် ဘဏ်အကောင့်။ စနစ်ငွေသား 1000 အပါအဝင် တစ်ခုချင်းစီမှာ စာရင်းကိုယ်ပိုင်ရှိသည်။
+model MoneyAccount {
+  id        String   @id @default(cuid())
+  name      String
+  /// CASH | BANK
+  kind      String
+  accountId String   @unique @map("account_id")
+  account   Account  @relation(fields: [accountId], references: [id])
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  expenses          ExpenseVoucher[]
+  salePayments      SalePayment[]
+  purchasePayments  PurchasePayment[]
+  openingPayments   OpeningStockPayment[]
+  salesReturns      SalesReturn[]
+  purchaseReturns   PurchaseReturn[]
+  reconciliations   BankReconciliation[]
+
+  @@map("money_accounts")
+}
+
+model ExpenseVoucher {
+  id             String   @id @default(cuid())
+  expenseDate    DateTime @map("expense_date") @db.Date
+  sequence       Int
+  accountId      String   @map("account_id")
+  account        Account  @relation("ExpenseAccount", fields: [accountId], references: [id])
+  moneyAccountId String   @map("money_account_id")
+  moneyAccount   MoneyAccount @relation(fields: [moneyAccountId], references: [id])
+  amount         Decimal  @db.Decimal(18, 2)
+  method         String?
+  note           String?
+  reference      String?
+  createdById    String?  @map("created_by_id")
+  updatedById    String?  @map("updated_by_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  receipts ExpenseReceipt[]
+
+  @@unique([expenseDate, sequence])
+  @@index([moneyAccountId, expenseDate])
+  @@map("expense_vouchers")
+}
+
+model ExpenseReceipt {
+  id           String   @id @default(cuid())
+  expenseId    String   @map("expense_id")
+  expense      ExpenseVoucher @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  originalName String   @map("original_name")
+  storedName   String   @map("stored_name")
+  mimeType     String   @map("mime_type")
+  sizeBytes    Int      @map("size_bytes")
+  /// SHA-256 of the verified bytes. Null only for receipts stored before checksums existed.
+  sha256       String?
+  /// PENDING: row saved, final file not confirmed. READY: final file verified. MISSING: file needs attention.
+  status       String   @default("READY")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@unique([storedName])
+  @@index([status])
+  @@map("expense_receipts")
+}
+
+model BankReconciliation {
+  id              String   @id @default(cuid())
+  moneyAccountId  String   @map("money_account_id")
+  moneyAccount    MoneyAccount @relation(fields: [moneyAccountId], references: [id])
+  periodStart     DateTime @map("period_start") @db.Date
+  periodEnd       DateTime @map("period_end") @db.Date
+  openingBalance  Decimal  @map("opening_balance") @db.Decimal(18, 2)
+  closingBalance  Decimal  @map("closing_balance") @db.Decimal(18, 2)
+  note            String?
+  createdById     String?  @map("created_by_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  lines BankStatementLine[]
+
+  @@index([moneyAccountId, periodStart])
+  @@map("bank_reconciliations")
+}
+
+model BankStatementLine {
+  id               String   @id @default(cuid())
+  reconciliationId String   @map("reconciliation_id")
+  reconciliation   BankReconciliation @relation(fields: [reconciliationId], references: [id], onDelete: Cascade)
+  lineDate         DateTime @map("line_date") @db.Date
+  /// IN | OUT
+  direction        String
+  amount           Decimal  @db.Decimal(18, 2)
+  description      String
+  reference        String?
+  matchedType      String?  @map("matched_type")
+  matchedId        String?  @map("matched_id")
+
+  @@index([reconciliationId])
+  @@map("bank_statement_lines")
+}
+
+model OpeningStockPayment {
+  id             String   @id @default(cuid())
+  voucherId      String   @map("voucher_id")
+  voucher        OpeningStockVoucher @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  paymentDate    DateTime @map("payment_date") @db.Date
+  amount         Decimal  @db.Decimal(18, 2)
+  moneyAccountId String   @map("money_account_id")
+  moneyAccount   MoneyAccount @relation(fields: [moneyAccountId], references: [id])
+  note           String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([voucherId])
+  @@map("opening_stock_payments")
+}
+
+model SalesReturn {
+  id             String   @id @default(cuid())
+  saleId         String   @map("sale_id")
+  sale           SaleTransaction @relation("SalesReturnSource", fields: [saleId], references: [id])
+  returnDate     DateTime @map("return_date") @db.Date
+  sequence       Int
+  reason         String
+  locationId     String   @map("location_id")
+  location       InventoryLocation @relation(fields: [locationId], references: [id])
+  totalAmount    Decimal  @map("total_amount") @db.Decimal(18, 2)
+  refundAmount   Decimal  @default(0) @map("refund_amount") @db.Decimal(18, 2)
+  arReduction    Decimal  @default(0) @map("ar_reduction") @db.Decimal(18, 2)
+  /// Date cash was refunded. Null when refundAmount is 0.
+  refundDate     DateTime? @map("refund_date") @db.Date
+  /// Nearest party voucher that shows this return's AR reduction.
+  appliedToTransactionId String? @map("applied_to_transaction_id")
+  appliedToTransaction SaleTransaction? @relation("SalesReturnAppliedTo", fields: [appliedToTransactionId], references: [id], onDelete: Restrict)
+  moneyAccountId String?  @map("money_account_id")
+  moneyAccount   MoneyAccount? @relation(fields: [moneyAccountId], references: [id])
+  createdById    String?  @map("created_by_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  lines SalesReturnLine[]
+
+  @@unique([returnDate, sequence])
+  @@index([saleId])
+  @@index([appliedToTransactionId])
+  @@map("sales_returns")
+}
+
+model SalesReturnLine {
+  id                String  @id @default(cuid())
+  returnId          String  @map("return_id")
+  return            SalesReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  saleLineId        String  @map("sale_line_id")
+  saleLine          SaleLine @relation(fields: [saleLineId], references: [id])
+  itemId            String  @map("item_id")
+  item              Item    @relation(fields: [itemId], references: [id])
+  unitId            String  @map("unit_id")
+  unit              ItemUnit @relation(fields: [unitId], references: [id])
+  quantity          Decimal @db.Decimal(18, 6)
+  unitPrice         Decimal @map("unit_price") @db.Decimal(18, 6)
+  discountPercent   Decimal @default(0) @map("discount_percent") @db.Decimal(9, 4)
+  lineAmount        Decimal @map("line_amount") @db.Decimal(18, 2)
+  confirmedUnitCost Decimal? @map("confirmed_unit_cost") @db.Decimal(18, 2)
+  costConfirmed     Boolean @default(false) @map("cost_confirmed")
+  sortOrder         Int     @default(0) @map("sort_order")
+
+  @@index([returnId])
+  @@index([saleLineId])
+  @@map("sales_return_lines")
+}
+
+model PurchaseReturn {
+  id             String   @id @default(cuid())
+  purchaseId     String   @map("purchase_id")
+  purchase       PurchaseTransaction @relation("PurchaseReturnSource", fields: [purchaseId], references: [id])
+  returnDate     DateTime @map("return_date") @db.Date
+  sequence       Int
+  reason         String
+  locationId     String   @map("location_id")
+  location       InventoryLocation @relation(fields: [locationId], references: [id])
+  totalAmount    Decimal  @map("total_amount") @db.Decimal(18, 2)
+  refundAmount   Decimal  @default(0) @map("refund_amount") @db.Decimal(18, 2)
+  apReduction    Decimal  @default(0) @map("ap_reduction") @db.Decimal(18, 2)
+  refundDate     DateTime? @map("refund_date") @db.Date
+  appliedToTransactionId String? @map("applied_to_transaction_id")
+  appliedToTransaction PurchaseTransaction? @relation("PurchaseReturnAppliedTo", fields: [appliedToTransactionId], references: [id], onDelete: Restrict)
+  moneyAccountId String?  @map("money_account_id")
+  moneyAccount   MoneyAccount? @relation(fields: [moneyAccountId], references: [id])
+  createdById    String?  @map("created_by_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  lines PurchaseReturnLine[]
+
+  @@unique([returnDate, sequence])
+  @@index([purchaseId])
+  @@index([appliedToTransactionId])
+  @@map("purchase_returns")
+}
+
+model PurchaseReturnLine {
+  id         String  @id @default(cuid())
+  returnId   String  @map("return_id")
+  return     PurchaseReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  purchaseLineId String @map("purchase_line_id")
+  purchaseLine PurchaseLine @relation(fields: [purchaseLineId], references: [id])
+  itemId     String  @map("item_id")
+  item       Item    @relation(fields: [itemId], references: [id])
+  unitId     String  @map("unit_id")
+  unit       ItemUnit @relation(fields: [unitId], references: [id])
+  quantity   Decimal @db.Decimal(18, 6)
+  unitPrice  Decimal @map("unit_price") @db.Decimal(18, 6)
+  discountPercent Decimal @default(0) @map("discount_percent") @db.Decimal(9, 4)
+  lineAmount Decimal @map("line_amount") @db.Decimal(18, 2)
+  sortOrder  Int     @default(0) @map("sort_order")
+
+  @@index([returnId])
+  @@index([purchaseLineId])
+  @@map("purchase_return_lines")
+}
+
+/// ဈေးမပါ ယာယီပစ္စည်းအပ်ခြင်း။ CUSTOMER = ချေးထုတ်၊ SUPPLIER = ချေးယူ။
+model LoanVoucher {
+  id         String   @id @default(cuid())
+  /// CUSTOMER | SUPPLIER
+  partyType  String   @map("party_type")
+  customerId String?  @map("customer_id")
+  customer   Customer? @relation(fields: [customerId], references: [id])
+  supplierId String?  @map("supplier_id")
+  supplier   Supplier? @relation(fields: [supplierId], references: [id])
+  loanDate   DateTime @map("loan_date") @db.Date
+  sequence   Int      @default(1)
+  locationId String   @map("location_id")
+  location   InventoryLocation @relation(fields: [locationId], references: [id])
+  buyerId    String?  @map("buyer_id")
+  buyer      Buyer?   @relation(fields: [buyerId], references: [id])
+  note       String?
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  lines LoanLine[]
+
+  @@unique([partyType, loanDate, sequence])
+  @@index([partyType, loanDate])
+  @@index([customerId, loanDate])
+  @@index([supplierId, loanDate])
+  @@map("loan_vouchers")
+}
+
+model LoanLine {
+  id              String      @id @default(cuid())
+  voucherId       String      @map("voucher_id")
+  voucher         LoanVoucher @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  itemId          String      @map("item_id")
+  item            Item        @relation(fields: [itemId], references: [id])
+  unitId          String      @map("unit_id")
+  unit            ItemUnit    @relation(fields: [unitId], references: [id])
+  quantity        Decimal     @db.Decimal(18, 6)
+  qtyBase         Decimal     @map("qty_base") @db.Decimal(18, 6)
+  remainingQty    Decimal     @map("remaining_qty") @db.Decimal(18, 6)
+  remainingQtyBase Decimal    @map("remaining_qty_base") @db.Decimal(18, 6)
+  convertedQty    Decimal     @default(0) @map("converted_qty") @db.Decimal(18, 6)
+  returnedQty     Decimal     @default(0) @map("returned_qty") @db.Decimal(18, 6)
+  /// OPEN | PARTIAL | CONVERTED | RETURNED
+  status          String      @default("OPEN")
+  provisionalUnitCost Decimal? @map("provisional_unit_cost") @db.Decimal(18, 2)
+  costConfirmed   Boolean     @default(true) @map("cost_confirmed")
+  sortOrder       Int         @default(0) @map("sort_order")
+  buyerId         String?     @map("buyer_id")
+  buyer           Buyer?      @relation(fields: [buyerId], references: [id])
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  saleLines     SaleLine[]
+  purchaseLines PurchaseLine[]
+
+  @@index([voucherId])
+  @@index([itemId])
+  @@index([status])
+  @@map("loan_lines")
+}

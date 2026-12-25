@@ -1,0 +1,74 @@
+:root {
+  --brand: #0369a1;
+  --brand-hover: #075985;
+
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1e293b;
+  --slate-900: #0f172a;
+  --slate-950: #020617;
+
+  --ok: #047857;
+  --ok-bg: #ecfdf5;
+  --warn: #b45309;
+  --warn-bg: #fffbeb;
+  --danger: #b91c1c;
+  --danger-bg: #fef2f2;
+
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+
+  --radius: 8px;
+
+  --font-min: 13px;
+  --font-base: 15px;
+
+  /* Semantic surfaces. Body text stays --font-base / --text-base (15px). */
+  --surface: #fff;
+  --surface-2: var(--slate-50);
+  --border: var(--slate-200);
+  --text: var(--slate-900);
+  --text-muted: var(--slate-600);
+  --focus-ring: 0 0 0 3px rgb(3 105 161 / 0.35);
+
+  --tone-ok: var(--ok);
+  --tone-ok-bg: var(--ok-bg);
+  --tone-ok-border: #a7f3d0;
+  --tone-warn: var(--warn);
+  --tone-warn-bg: var(--warn-bg);
+  --tone-warn-border: #fde68a;
+  --tone-danger: var(--danger);
+  --tone-danger-bg: var(--danger-bg);
+  --tone-danger-border: #fecaca;
+  --tone-info: var(--brand);
+  --tone-info-bg: #f0f9ff;
+  --tone-info-border: #bae6fd;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 15px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --shadow-1: 0 1px 2px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.08);
+  --shadow-2: 0 12px 32px rgb(15 23 42 / 0.16);
+
+  --z-sticky: 30;
+  --z-dialog: 500;
+
+  --row-h-compact: 2rem;
+  --row-h: 2.4rem;
+}

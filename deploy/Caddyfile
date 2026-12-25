@@ -1,0 +1,23 @@
+myatkaung.com, www.myatkaung.com {
+    encode zstd gzip
+
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy strict-origin-when-cross-origin
+    }
+
+    handle /api/* {
+        reverse_proxy myat-kaung-api:4000
+    }
+
+    handle /ready {
+        reverse_proxy myat-kaung-api:4000
+    }
+
+    handle {
+        root * /srv
+        try_files {path} /index.html
+        file_server
+    }
+}
