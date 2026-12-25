@@ -4,7 +4,7 @@
 
 Myat-Kaung is a shop accounting web application for purchases, sales, stock, and double-entry journals. The API is `server`. The web app is `web`. Production hosting uses the multi-stage `Containerfile` (api, migrate, web) and `deploy/Caddyfile` as a reverse proxy in front of the API.
 
-[မြန်မာလို စတင်အသုံးပြုနည်း](docs/GETTING-STARTED.my.md) · [Getting started (Burmese)](docs/GETTING-STARTED.my.md) · [စာရွက်စာတမ်းများ / Documentation](docs/README.md) · [လိုင်စင် / License](LICENSE) · [ပါဝင်ကူညီရန် / Contributing](CONTRIBUTING.md) · [ဖြန့်ချိရန် လမ်းညွှန် / Release guide](docs/RELEASE.my.md)
+[မြန်မာလို စတင်အသုံးပြုနည်း](docs/GETTING-STARTED.my.md) · [Getting started (Burmese)](docs/GETTING-STARTED.my.md) · [အသုံးပြုသူ လမ်းညွှန် / User guide](docs/USER-GUIDE.md) · [နေ့စဉ် လုပ်ငန်းစဉ် / Daily workflow](docs/DAILY-WORKFLOW.md) · [တင်သွင်းခြင်း / Deployment](docs/DEPLOYMENT.md) · [API Reference](docs/API-REFERENCE.md) · [Developer လမ်းညွှန် / Developer guide](docs/DEVELOPER-GUIDE.md) · [ပြဿနာဖြေရှင်းခြင်း / Troubleshooting](docs/TROUBLESHOOTING.md) · [စာရွက်စာတမ်းများ / Documentation](docs/README.md) · [လိုင်စင် / License](LICENSE) · [ပါဝင်ကူညီရန် / Contributing](CONTRIBUTING.md) · [ဖြန့်ချိရန် လမ်းညွှန် / Release guide](docs/RELEASE.my.md)
 
 ဤ project ၏ မူရင်း code ကို GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later) ဖြင့် ဖြန့်ချိရန် သတ်မှတ်ထားပါသည်။ အသေးစိတ်ကို LICENSE တွင် ဖတ်ရှုပါ။ ပြင်ဆင်ထားသော version ကို ဖြန့်ဝေခြင်း သို့မဟုတ် ကွန်ရက်မှတစ်ဆင့် အသုံးပြုခွင့်ပေးခြင်းအတွက် လိုင်စင်ပါ သက်ဆိုင်ရာ စည်းကမ်းများကို လိုက်နာရပါမည်။
 
@@ -273,3 +273,32 @@ In-app restore route မှာ `POST /api/backup/restore` ဖြစ်ပြီ�
 [Dependency license inventory](docs/DEPENDENCY-LICENSES.csv) is generated from the three lockfiles. Consult each package for its full license and attribution notices.
 
 [Dependency license inventory](docs/DEPENDENCY-LICENSES.csv) ကို lockfile သုံးခုမှ ထုတ်ယူထားပါသည်။ လိုင်စင်နှင့် attribution အကြောင်းကြားစာအပြည့်အစုံကို package တစ်ခုချင်းစီတွင် ကြည့်ပါ။
+
+## Documentation · စာရွက်စာတမ်းများ
+
+စာရွက်စာတမ်းအားလုံးကို [docs/README.md](docs/README.md) တွင် စုစည်းထားပါသည်။ စာရွက်တစ်ခုချင်းစီသည် English နှင့် မြန်မာ နှစ်ဘာသာတွဲ ဖြစ်ပါသည်။
+
+All documentation is collected in [docs/README.md](docs/README.md). Every page is bilingual — English and Burmese.
+
+### အသုံးပြုသူများအတွက် · For users
+
+- [စတင်အသုံးပြုနည်း · Getting started](docs/GETTING-STARTED.my.md) — ကိုယ်ပိုင်ကွန်ပျူတာတွင် တပ်ဆင်ပြီး စတင်ခြင်း / Install and start on your own computer.
+- [အသုံးပြုသူ လမ်းညွှန် · User guide](docs/USER-GUIDE.md) — မီနူးများ၊ role နှင့် ခွင့်ပြုချက်များ၊ ဆိုင်ဆက်တင်များ / Menus, roles and permissions, shop settings.
+- [နေ့စဉ် လုပ်ငန်းစဉ် လမ်းညွှန် · Daily workflow](docs/DAILY-WORKFLOW.md) — မနက်စစ်ဆေးမှုမှ နေ့ပိတ်သိမ်းချိန်အထိ တစ်နေ့တာ အဆင့်ဆင့် / A full day step by step, from morning checks to end of day.
+- [ပြဿနာဖြေရှင်းခြင်းနှင့် FAQ · Troubleshooting and FAQ](docs/TROUBLESHOOTING.md) — အဖြစ်များသော ပြဿနာများနှင့် မေးလေ့ရှိသောမေးခွန်းများ / Common problems and frequently asked questions.
+
+### တင်သွင်းခြင်းနှင့် ထိန်းသိမ်းခြင်း · Deployment and operations
+
+- [တင်သွင်းခြင်း လမ်းညွှန် · Deployment guide](docs/DEPLOYMENT.md) — Container နှင့် container မသုံးသော တင်သွင်းမှု၊ upgrade လုပ်ခြင်း / Container and non-container deployment, upgrading.
+- [Migration လမ်းညွှန် · Migration guide](docs/MIGRATION.my.md) — Migration ၁၆ ခု၏ အစဉ်နှင့် အသေးစိတ် / The sixteen migrations in order, in detail.
+- [ဖြန့်ချိရန် လမ်းညွှန် · Release guide](docs/RELEASE.my.md) — Release ထုတ်ရန် စစ်ဆေးရမည့်အချက်များ / Release checklist.
+- [SECURITY.md](SECURITY.md) — လုံခြုံရေး မူဝါဒနှင့် သတင်းပို့ရန် လမ်းညွှန်ချက် / Security policy and reporting.
+- [SECURITY-RISKS.md](docs/SECURITY-RISKS.md) — လုံခြုံရေးနှင့် dependency risk မှတ်တမ်းများ / Security and dependency risk records.
+
+### Developer များအတွက် · For developers
+
+- [Developer လမ်းညွှန် · Developer guide](docs/DEVELOPER-GUIDE.md) — Project ဖွဲ့စည်းပုံ၊ scripts၊ စမ်းသပ်ခြင်းနှင့် migration ရေးသားခြင်း / Project structure, scripts, testing and writing migrations.
+- [API Reference](docs/API-REFERENCE.md) — Endpoint အားလုံး၏ စာရင်း / List of all endpoints.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — ပါဝင်ကူညီရန် လမ်းညွှန်ချက်များ / How to contribute.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — အသိုင်းအဝိုင်း စည်းကမ်းများ / Community rules.
+- [DEPENDENCY-LICENSES.csv](docs/DEPENDENCY-LICENSES.csv) — Dependency လိုင်စင် စာရင်း / Dependency license inventory.

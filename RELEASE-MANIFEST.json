@@ -101,7 +101,7 @@
                   },
                   {
                       "path":  "README.md",
-                      "sha256":  "6bc95b32c74a64d5ac523e134351c16dee0385e153a724e2b0941a37fc7038e0"
+                      "sha256":  "112a558bafb283b56e993c42319cbc2463f1712374f97604f9e2a734211d8d64"
                   },
                   {
                       "path":  "scripts/setup.mjs",
