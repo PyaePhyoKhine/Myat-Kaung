@@ -1,35 +1,41 @@
-# Myat-Kaung
+# Myat-Kaung · မြတ်ကောင်း
 
 မြတ်ကောင်းသည် အဝယ်၊ အရောင်း၊ လက်ကျန်နှင့် နှစ်ဖက်စာရင်းသွင်းခြင်းတို့အတွက် ဆိုင်စာရင်းကိုင် Web Application ဖြစ်ပါသည်။
 
-[မြန်မာလို စတင်အသုံးပြုနည်း](docs/GETTING-STARTED.my.md) · [လိုင်စင်](LICENSE) · [ပါဝင်ကူညီရန်](CONTRIBUTING.md) · [ဖြန့်ချိရန် လမ်းညွှန်](docs/RELEASE.my.md)
+Myat-Kaung is a shop accounting web application for purchases, sales, stock, and double-entry journals. The API is `server`. The web app is `web`. Production hosting uses the multi-stage `Containerfile` (api, migrate, web) and `deploy/Caddyfile` as a reverse proxy in front of the API.
+
+[မြန်မာလို စတင်အသုံးပြုနည်း](docs/GETTING-STARTED.my.md) · [Getting started (Burmese)](docs/GETTING-STARTED.my.md) · [လိုင်စင် / License](LICENSE) · [ပါဝင်ကူညီရန် / Contributing](CONTRIBUTING.md) · [ဖြန့်ချိရန် လမ်းညွှန် / Release guide](docs/RELEASE.my.md)
 
 ဤ project ၏ မူရင်း code ကို GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later) ဖြင့် ဖြန့်ချိရန် သတ်မှတ်ထားပါသည်။ အသေးစိတ်ကို LICENSE တွင် ဖတ်ရှုပါ။ ပြင်ဆင်ထားသော version ကို ဖြန့်ဝေခြင်း သို့မဟုတ် ကွန်ရက်မှတစ်ဆင့် အသုံးပြုခွင့်ပေးခြင်းအတွက် လိုင်စင်ပါ သက်ဆိုင်ရာ စည်းကမ်းများကို လိုက်နာရပါမည်။
 
-Shop accounting for purchases, sales, stock, and double-entry journals. The API is `server`. The web app is `web`. Production hosting uses the multi-stage `Containerfile` (api, migrate, web) and `deploy/Caddyfile` as a reverse proxy in front of the API.
+The original code of this project is released under the GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later). See LICENSE for the full text. If you distribute a modified version, or let users interact with it over a network, you must follow the license terms — in particular, provide the corresponding source code under the same license.
 
-## Required software
+## Required software · လိုအပ်သော software
 
 - Node.js
 - npm
 - PostgreSQL, including `pg_dump` and `pg_restore` (also installed in the api image via `postgresql-client`)
 
+PostgreSQL နှင့် ၎င်း၏ `pg_dump`၊ `pg_restore` tools များ လိုအပ်ပါသည် (api image ထဲတွင်လည်း `postgresql-client` မှတစ်ဆင့် ပါဝင်ပါသည်)။
+
 The backup code looks for those PostgreSQL tools on `PATH`, then under `Program Files\PostgreSQL\<version>\bin` on Windows.
 
-## Directory layout
+Backup code သည် ထို PostgreSQL tools များကို Windows တွင် `PATH` ထဲက အရင်ရှာပြီး၊ မတွေ့ပါက `Program Files\PostgreSQL\<version>\bin` အောက်မှာ ရှာပါသည်။
 
-- `server` — Express API. Production start must use this directory as the working directory.
-- `web` — Vite React application.
-- `Containerfile` — builds `api`, `migrate`, and `web` image targets.
-- `deploy/Caddyfile` — Caddy reverse proxy for HTTPS and `/api` routing.
+## Directory layout · ဖိုင်တွဲအထားအသို
+
+- `server` — Express API. Production start must use this directory as the working directory. / Express API ဖြစ်ပါသည်။ Production စတင်သည့်အခါ ဤဖိုင်တွဲကို working directory အဖြစ် သုံးရပါမည်။
+- `web` — Vite React application. / Vite + React web application ဖြစ်ပါသည်။
+- `Containerfile` — builds `api`, `migrate`, and `web` image targets. / `api`၊ `migrate` နှင့် `web` image target များကို တည်ဆောက်ပါသည်။
+- `deploy/Caddyfile` — Caddy reverse proxy for HTTPS and `/api` routing. / HTTPS နှင့် `/api` လမ်းကြောင်းပို့ပေးရန် Caddy reverse proxy ဖြစ်ပါသည်။
 - `server/prisma/schema.prisma` — Prisma schema.
-- `server/prisma/migrations` — thirteen migration directories.
-- `server/.env.example` — variable names only. Do not treat its placeholder text as a real secret.
-- `docs/MIGRATION.my.md` — migration order and startup behavior.
+- `server/prisma/migrations` — sixteen migration directories. / migration ဖိုင်တွဲ ၁၆ ခု ရှိပါသည်။
+- `server/.env.example` — variable names only. Do not treat its placeholder text as a real secret. / variable အမည်များသာ ပါဝင်ပါသည်။ placeholder စာသားများကို တကယ့် secret အဖြစ် မယူဆပါနှင့်။
+- `docs/MIGRATION.my.md` — migration order and startup behavior (Burmese). / migration အစဉ်နှင့် စတင်လည်ပတ်ပုံ (မြန်မာလို)။
 
-## Install
+## Install · တပ်ဆင်ခြင်း
 
-From the repository root, the project install script is:
+From the repository root, the project install script is: / Repository root မှ project install script ကို run နိုင်ပါသည်:
 
 ```bash
 npm run install:all
@@ -37,27 +43,29 @@ npm run install:all
 
 That runs `npm install` in `server` and `web`. Each directory has its own `package-lock.json`. To install exactly those lockfiles without changing them:
 
+`server` နှင့် `web` တို့တွင် `npm install` ကို run ပါသည်။ ဖိုင်တွဲတစ်ခုစီတွင် သူ့ `package-lock.json` ရှိပါသည်။ lockfile များကို မပြောင်းလဲဘဲ အတိအကျ install လုပ်လိုပါက:
+
 ```bash
 npm ci --prefix server
 npm ci --prefix web
 ```
 
-## Environment variables
+## Environment variables · ပတ်ဝန်းကျင် variable များ
 
-Put these in `server/.env`. Do not commit real values.
+Put these in `server/.env`. Do not commit real values. / ဤတန်ဖိုးများကို `server/.env` ထဲတွင်ထားပါ။ တကယ့်တန်ဖိုးများကို commit မလုပ်ပါနှင့်။
 
-| Variable | Required | Purpose |
+| Variable | Required | Purpose / ရည်ရွယ်ချက် |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes | PostgreSQL URL for the application database. Prisma reads it from `server/prisma.config.ts`. |
-| `JWT_SECRET` | Yes | Signs login tokens. Registration and login fail without it. |
-| `PORT` | No | API port. Defaults to `4000`. Do not publish this port on the public internet; put Caddy (or another reverse proxy) in front. |
-| `WEB_ORIGIN` | No | Comma-separated browser origins allowed by CORS. When unset, the API reflects the request origin. |
-| `TEST_DATABASE_URL` | Tests only | Used by `npm test`. It must name `myat_kaung_test` on local port `5432`. It is not used to start the API. |
-| `TRUST_PROXY` | No | Express `trust proxy` hop count. Set to `1` when Caddy (or another reverse proxy) is in front. |
-| `BACKUP_DIR` | No | Absolute directory for `pg_dump` files. Defaults to `server/var/backups` (server package root), not `process.cwd()`. |
-| `BACKUP_KEEP` | No | How many `backup_*` dumps (and separately how many `prerestore_*` dumps) to keep. Defaults to `14`. |
+| `DATABASE_URL` | Yes / လိုအပ်သည် | PostgreSQL URL for the application database. Prisma reads it from `server/prisma.config.ts`. / Application database အတွက် PostgreSQL URL ဖြစ်ပါသည်။ Prisma က `server/prisma.config.ts` မှတစ်ဆင့် ဖတ်ပါသည်။ |
+| `JWT_SECRET` | Yes / လိုအပ်သည် | Signs login tokens. Registration and login fail without it. / Login token လက်မှတ်ထိုးရန် သုံးပါသည်။ မရှိပါက မှတ်ပုံတင်ခြင်းနှင့် login မရပါ။ |
+| `PORT` | No / မလိုအပ်ပါ | API port. Defaults to `4000`. Do not publish this port on the public internet; put Caddy (or another reverse proxy) in front. / API port ဖြစ်ပါသည်။ မူလက `4000` ဖြစ်ပါသည်။ ဤ port ကို အင်တာနက်ပေါ်တွင် တိုက်ရိုက် မထုတ်ပြန်ပါနှင့်၊ Caddy (သို့မဟုတ် အခြား reverse proxy) ကို ရှေ့တွင်ထားပါ။ |
+| `WEB_ORIGIN` | No / မလိုအပ်ပါ | Comma-separated browser origins allowed by CORS. When unset, the API reflects the request origin. / CORS အတွက် ခွင့်ပြုထားသော browser origin များကို comma ဖြင့် ခွဲရေးနိုင်ပါသည်။ မသတ်မှတ်ထားပါက API က လာရောက်သော origin ကိုပဲ ပြန်အသုံးပြုပါသည်။ |
+| `TEST_DATABASE_URL` | Tests only / စမ်းသပ်ရန်အတွက်သာ | Used by `npm test`. It must name `myat_kaung_test` on local port `5432`. It is not used to start the API. / `npm test` က သုံးပါသည်။ local port `5432` ရှိ `myat_kaung_test` ကို ညွှန်းရပါမည်။ API စတင်ရာတွင် မသုံးပါ။ |
+| `TRUST_PROXY` | No / မလိုအပ်ပါ | Express `trust proxy` hop count. Set to `1` when Caddy (or another reverse proxy) is in front. / Express `trust proxy` hop အရေအတွက် ဖြစ်ပါသည်။ Caddy (သို့မဟုတ် အခြား reverse proxy) ရှေ့တွင်ရှိပါက `1` ဟု သတ်မှတ်ပါ။ |
+| `BACKUP_DIR` | No / မလိုအပ်ပါ | Absolute directory for `pg_dump` files. Defaults to `server/var/backups` (server package root), not `process.cwd()`. / `pg_dump` ဖိုင်များအတွက် absolute path ဖြစ်ပါသည်။ မူလက `server/var/backups` (server package root အောက်) ဖြစ်ပြီး `process.cwd()` မဟုတ်ပါ။ |
+| `BACKUP_KEEP` | No / မလိုအပ်ပါ | How many `backup_*` dumps (and separately how many `prerestore_*` dumps) to keep. Defaults to `14`. / သိမ်းထားမည့် `backup_*` dump အရေအတွက် (နှင့် သီးခြား `prerestore_*` dump အရေအတွက်) ဖြစ်ပါသည်။ မူလက `14` ဖြစ်ပါသည်။ |
 
-Example shape, with no real password:
+Example shape, with no real password: / တကယ့် password မပါသော နမူနာပုံစံ:
 
 ```text
 DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/myat_kaung?schema=public"
@@ -68,15 +76,17 @@ WEB_ORIGIN="http://localhost:5173"
 TRUST_PROXY=1
 ```
 
-## Database prerequisites
+## Database prerequisites · Database လိုအပ်ချက်များ
 
 Create an empty PostgreSQL database before deploying migrations. This repository does not create that database. Point `DATABASE_URL` at it. Do not point a fresh deployment at `myat_kaung_test`. That database is reserved for tests.
 
-## Tests
+Migration မတင်မီ PostgreSQL database အလွတ်တစ်ခု ဖန်တီးပါ။ ဤ repository က database ကို မဖန်တီးပါ။ `DATABASE_URL` ကို ထို database ကိုပဲ ညွှန်းပါ။ အသစ် deployment အတွက် `myat_kaung_test` ကို မသုံးပါနှင့်။ ထို database သည် စမ်းသပ်ရန်အတွက်သာ သတ်မှတ်ထားပါသည်။
 
-1. Create an empty PostgreSQL database named `myat_kaung_test` on local port `5432`.
-2. Set `TEST_DATABASE_URL` (and a non-test `DATABASE_URL`) in `server/.env` or the shell. The host must be `localhost` or `127.0.0.1`, and the database name must be exactly `myat_kaung_test`.
-3. From `server`, run `npm test`. The `pretest` script runs `prisma migrate deploy` against `TEST_DATABASE_URL` only. The suite then runs every `src/**/*.test.ts` file with concurrency `1`.
+## Tests · စမ်းသပ်ခြင်းများ
+
+1. Create an empty PostgreSQL database named `myat_kaung_test` on local port `5432`. / Local port `5432` တွင် `myat_kaung_test` အမည်ရှိ PostgreSQL database အလွတ်တစ်ခု ဖန်တီးပါ။
+2. Set `TEST_DATABASE_URL` (and a non-test `DATABASE_URL`) in `server/.env` or the shell. The host must be `localhost` or `127.0.0.1`, and the database name must be exactly `myat_kaung_test`. / `server/.env` သို့မဟုတ် shell ထဲတွင် `TEST_DATABASE_URL` (နှင့် စမ်းသပ်မဟုတ်သော `DATABASE_URL`) ကို သတ်မှတ်ပါ။ host သည် `localhost` သို့မဟုတ် `127.0.0.1` ဖြစ်ရမည်ဖြစ်ပြီး database အမည်မှာ `myat_kaung_test` အတိအကျ ဖြစ်ရပါမည်။
+3. From `server`, run `npm test`. The `pretest` script runs `prisma migrate deploy` against `TEST_DATABASE_URL` only. The suite then runs every `src/**/*.test.ts` file with concurrency `1`. / `server` ဖိုင်တွဲမှ `npm test` ကို run ပါ။ `pretest` script က `TEST_DATABASE_URL` ပေါ်မှာသာ `prisma migrate deploy` လုပ်ပါသည်။ ထို့နောက် `src/**/*.test.ts` ဖိုင်အားလုံးကို concurrency `1` ဖြင့် run ပါသည်။
 
 ```bash
 cd server
@@ -85,21 +95,21 @@ export JWT_SECRET="replace-with-a-long-random-string-32chars-min"
 npm test
 ```
 
-Web unit tests: `cd web && npm test` (Vitest).
+Web unit tests: `cd web && npm test` (Vitest). / Web unit test များ: `cd web && npm test` (Vitest)။
 
 ## Prisma Client
 
-From `server`:
+From `server`: / `server` မှ:
 
 ```bash
 npx prisma generate
 ```
 
-The root-level equivalent is `npm run db:generate --prefix server`.
+The root-level equivalent is `npm run db:generate --prefix server`. / Root level အနေဖြင့် `npm run db:generate --prefix server` ကို သုံးနိုင်ပါသည်။
 
-## Migrations
+## Migrations · Migration များ
 
-Deploy from `server`:
+Deploy from `server`: / `server` မှ တင်ပါ:
 
 ```bash
 npx prisma migrate deploy
@@ -107,9 +117,13 @@ npx prisma migrate deploy
 
 From the repository root, `npm run db:migrate` runs that same command. Check status with `npx prisma migrate status` inside `server`, or `npm run db:migrate:status` from the root.
 
+Repository root မှ `npm run db:migrate` က ထို command ကိုပဲ run ပါသည်။ အခြေအနေကို `server` ထဲမှာ `npx prisma migrate status` သို့မဟုတ် root မှ `npm run db:migrate:status` ဖြင့် စစ်နိုင်ပါသည်။
+
 Container deployments can run the `migrate` image target (same `Containerfile`, stage `migrate`). Its command is `npx prisma migrate deploy`. It keeps the Prisma CLI (dependencies are not pruned). Run it against the application database before starting or replacing the `api` container.
 
-`prisma migrate deploy` applies these directories in order:
+Container deployment များတွင် `migrate` image target (တူညီသော `Containerfile`၊ stage `migrate`) ကို run နိုင်ပါသည်။ ၎င်း၏ command မှာ `npx prisma migrate deploy` ဖြစ်ပါသည်။ Prisma CLI ကို ထိန်းသိမ်းထားပါသည် (dependencies များကို မလျှော့ထားပါ)။ `api` container ကို စတင်ခြင်း သို့မဟုတ် အစားထိုးခြင်းမပြုမီ application database ပေါ်တွင် run ပါ။
+
+`prisma migrate deploy` applies these directories in order: / `prisma migrate deploy` က အောက်ပါ ဖိုင်တွဲများကို အစဉ်အတိုင်း တင်ပါသည်:
 
 1. `20251127000000_init`
 2. `20251127130000_fifo_opening_stock`
@@ -124,20 +138,31 @@ Container deployments can run the `migrate` image target (same `Containerfile`, 
 11. `20261216023306_add_line_book_order`
 12. `20261221120000_shop_settings_loans_cash`
 13. `20261223010000_loan_buyer`
+14. `20261223020000_loan_seq_return_price`
+15. `20261223030000_payment_money_account_required`
+16. `20261223040000_applied_return_fk`
 
 Do not use `npm run db:push` or `prisma db push` for deployment. Details of each migration are in `docs/MIGRATION.my.md`. Before deploying `check_constraints`, run the read-only queries in `docs/CHECK-PRECHECK.sql` on the target database.
 
+Deployment အတွက် `npm run db:push` သို့မဟုတ် `prisma db push` ကို မသုံးပါနှင့်။ migration တစ်ခုချင်းစီ၏ အသေးစိတ်ကို `docs/MIGRATION.my.md` တွင် ကြည့်ပါ။ `check_constraints` ကို မတင်မီ target database ပေါ်တွင် `docs/CHECK-PRECHECK.sql` ထဲက read-only query များကို run ပါ။
+
 The sixth migration inserts missing chart accounts, the four seed locations, and the default cash account. Startup does not rebuild journals and does not replay FIFO. Startup only checks those four location ids and inserts a location when its id is missing.
 
-## First administrator
+ဆဌမ migration က ပျောက်နေသော စာရင်းကုဒ်များ၊ seed ဂိုဒေါင်လေးခုနှင့် default ငွေသားအကောင့်ကို ထည့်ပါသည်။ Server စဖွင့်ခြင်းက ဂျာနယ်ကို ပြန်မတည်ဆောက်ပါ၊ FIFO ကိုလည်း ပြန်မကစားပါ။ စဖွင့်ချိန်တွင် ထိုဂိုဒေါင် id လေးခုကိုသာ စစ်ပြီး id မရှိသေးသောဂိုဒေါင်ကိုသာ ထည့်ပါသည်။
+
+## First administrator · ပထမဆုံး စီမံခန့်ခွဲသူ (Admin)
 
 Start the API, then open the web login page. `GET /api/auth/setup` returns `{ "needsSetup": true }` when the database has no users. The login page then shows registration.
 
+API ကို စတင်ပြီး web login စာမျက်နှာကို ဖွင့်ပါ။ Database တွင် အသုံးပြုသူ မရှိပါက `GET /api/auth/setup` က `{ "needsSetup": true }` ကို ပြန်ပေးပါသည်။ ထိုအခါ login စာမျက်နှာတွင် မှတ်ပုံတင်ခြင်းကို ပြပါသည်။
+
 `POST /api/auth/register` accepts JSON `{ "email", "password", "name" }`. `name` is optional. This creates the first user with role `ADMIN` only while the user table is empty. The password must be 8 to 200 characters and must not be the same as the email. If a user already exists, the endpoint refuses public registration.
 
-## Containers
+`POST /api/auth/register` က JSON `{ "email", "password", "name" }` ကို လက်ခံပါသည်။ `name` သည် မလိုအပ်ပါ။ အသုံးပြုသူဇယား ဗလာဖြစ်နေစဉ်အတွင်းမှာသာ ပထမဆုံးအသုံးပြုသူကို role `ADMIN` ဖြင့် ဖန်တီးပေးပါသည်။ Password သည် ၈ လုံးမှ ၂၀၀ လုံးအထိရှိရမည်ဖြစ်ပြီး email နှင့် တူညီလို့ မရပါ။ အသုံးပြုသူ ရှိပြီးသား ဖြစ်ပါက ဤ endpoint က အများသုံး မှတ်ပုံတင်ခြင်းကို ပယ်ချပါသည်။
 
-Build the three targets from the repository root:
+## Containers · Container များ
+
+Build the three targets from the repository root: / Repository root မှ target သုံးခုကို တည်ဆောက်ပါ:
 
 ```bash
 podman build -f Containerfile --target api -t myat-kaung-api .
@@ -145,17 +170,21 @@ podman build -f Containerfile --target migrate -t myat-kaung-migrate .
 podman build -f Containerfile --target web -t myat-kaung-web .
 ```
 
-- `api` — Node production server on port `4000`, runs as `USER node`, includes `postgresql-client` (`ARG PG_MAJOR`, default `16`) for backup/restore. Volumes: `/app/server/var/backups`, `/app/server/var/receipts`, `/app/server/var/receipts-staging`.
-- `migrate` — one-shot `npx prisma migrate deploy` (Prisma CLI present; not pruned).
-- `web` — Caddy serving `web/dist` with `deploy/Caddyfile`.
+- `api` — Node production server on port `4000`, runs as `USER node`, includes `postgresql-client` (`ARG PG_MAJOR`, default `16`) for backup/restore. Volumes: `/app/server/var/backups`, `/app/server/var/receipts`, `/app/server/var/receipts-staging`. / Port `4000` ပေါ်တွင် run သော Node production server ဖြစ်ပါသည်။ `USER node` အဖြစ် run ပြီး backup/restore အတွက် `postgresql-client` (`ARG PG_MAJOR`, မူလက `16`) ပါဝင်ပါသည်။ Volume များ: `/app/server/var/backups`၊ `/app/server/var/receipts`၊ `/app/server/var/receipts-staging`။
+- `migrate` — one-shot `npx prisma migrate deploy` (Prisma CLI present; not pruned). / တစ်ကြိမ်သာ run သော `npx prisma migrate deploy` ဖြစ်ပါသည် (Prisma CLI ပါဝင်ပြီး မလျှော့ထားပါ)။
+- `web` — Caddy serving `web/dist` with `deploy/Caddyfile`. / `deploy/Caddyfile` ဖြင့် `web/dist` ကို ဝန်ဆောင်မှုပေးသော Caddy ဖြစ်ပါသည်။
 
 Do not publish the API container's port `4000` to the public internet. Only the web/Caddy container should accept public HTTP/HTTPS; it reverse-proxies `/api` (and `/ready`) to the API on the private network. Set `TRUST_PROXY=1` on the API when it sits behind Caddy.
 
+API container ၏ port `4000` ကို အင်တာနက်ပေါ်တွင် တိုက်ရိုက် မထုတ်ပြန်ပါနှင့်။ Web/Caddy container ကသာ public HTTP/HTTPS ကို လက်ခံရပါမည်။ ၎င်းက private network ပေါ်ရှိ API သို့ `/api` (နှင့် `/ready`) ကို reverse-proxy လုပ်ပါသည်။ API သည် Caddy နောက်ကွယ်တွင်ရှိပါက `TRUST_PROXY=1` ကို သတ်မှတ်ပါ။
+
 Caddy needs a persistent `/data` volume so TLS certificates survive container recreation.
 
-## Production API (without containers)
+TLS certificate များ container ကို ပြန်တည်ဆောက်သည့်အခါတွင်ပါ ကျန်ရှိနေစေရန် Caddy အတွက် persistent `/data` volume လိုအပ်ပါသည်။
 
-From the repository root:
+## Production API (without containers) · Production API (container မသုံးဘဲ)
+
+From the repository root: / Repository root မှ:
 
 ```bash
 npm run build --prefix server
@@ -164,15 +193,23 @@ npm start --prefix server
 
 `npm run build --prefix server` runs `prisma generate` before `tsc`, because a fresh `npm ci` does not generate the Prisma Client (`@prisma/client` has no `Prisma` export until generation runs). `prisma.config.ts` reads `DATABASE_URL` via `env()`, so set `DATABASE_URL` (in `server/.env` or the shell) before building. A dummy URL such as `postgresql://build:build@127.0.0.1:5432/build` is sufficient for generation alone; no database connection is opened. The `Containerfile` api-build stage does the same (`db:generate` with a dummy `DATABASE_URL`, then `build`).
 
+`npm run build --prefix server` သည် `tsc` မလုပ်မီ `prisma generate` ကို run ပါသည်။ အကြောင်းမှာ အသစ် `npm ci` လုပ်ရုံနှင့် Prisma Client ကို generate မလုပ်သေးသောကြောင့် ဖြစ်ပါသည် (`@prisma/client` တွင် generation မလုပ်မချင်း `Prisma` export မရှိပါ)။ `prisma.config.ts` က `env()` မှတစ်ဆင့် `DATABASE_URL` ကို ဖတ်သောကြောင့် build မလုပ်မီ `DATABASE_URL` ကို သတ်မှတ်ပါ (`server/.env` သို့မဟုတ် shell ထဲတွင်)။ Generation အတွက်သာ `postgresql://build:build@127.0.0.1:5432/build` ကဲ့သို့သော dummy URL ဖြင့် လုံလောက်ပါသည်။ Database ချိတ်ဆက်မှုကို မဖွင့်ပါ။ `Containerfile` ၏ api-build stage ကလည်း ထိုနည်းအတိုင်းပဲ လုပ်ပါသည် (dummy `DATABASE_URL` ဖြင့် `db:generate`၊ ပြီးမှ `build`)။
+
 `npm start --prefix server` runs `node dist/index.js` with the working directory set to `server`. If you start `node dist/index.js` yourself, run it from `server`. Receipt and backup paths default under that package root (`server/var/...`) unless `BACKUP_DIR` is set.
+
+`npm start --prefix server` သည် working directory ကို `server` အဖြစ် သတ်မှတ်ပြီး `node dist/index.js` ကို run ပါသည်။ `node dist/index.js` ကို ကိုယ်တိုင် စတင်ပါက `server` ထဲကပဲ run ပါ။ `BACKUP_DIR` ကို မသတ်မှတ်ထားပါက receipt နှင့် backup လမ်းကြောင်းများသည် ထို package root အောက် (`server/var/...`) တွင်သာ မူလအဖြစ် ရှိပါသည်။
 
 Development uses `npm run dev:api`, which is `tsx watch`. That is not the production start command.
 
+Development အတွက် `npm run dev:api` (`tsx watch`) ကို သုံးပါသည်။ ၎င်းသည် production စတင် command မဟုတ်ပါ။
+
 `GET /health` reports that the process is up (internal checks). Caddy does not expose `/health` publicly. `GET /ready` returns 200 after the seed-location check and is proxied by Caddy. Neither request replays accounting history.
 
-## Production web
+`GET /health` က process ရှင်နေကြောင်းကို ပြပါသည် (internal check များဖြစ်ပါသည်)။ Caddy က `/health` ကို public အဖြစ် မထုတ်ပြန်ပါ။ `GET /ready` သည် seed location စစ်ဆေးမှု ပြီးနောက် 200 ကို ပြန်ပေးပြီး Caddy က proxy လုပ်ပါသည်။ နှစ်ခုစလုံးသည် စာရင်းသမိုင်းကို ပြန်မကစားပါ။
 
-Build the web app from the repository root:
+## Production web · Production web
+
+Build the web app from the repository root: / Repository root မှ web app ကို တည်ဆောက်ပါ:
 
 ```bash
 npm run build --prefix web
@@ -180,39 +217,59 @@ npm run build --prefix web
 
 Vite writes the files to `web/dist`. The API does not serve those files. The browser calls relative `/api/...` paths.
 
+Vite က ဖိုင်များကို `web/dist` ထဲသို့ ရေးပါသည်။ API က ထိုဖိုင်များကို ဝန်ဆောင်မှု မပေးပါ။ Browser က relative `/api/...` path များကို ခေါ်ပါသည်။
+
 In development, `npm run dev:web` proxies `/api` from port `5173` to `http://127.0.0.1:4000`. `npm run preview --prefix web` serves the production build on port `4173` and does not configure that proxy.
+
+Development တွင် `npm run dev:web` က port `5173` မှ `http://127.0.0.1:4000` သို့ `/api` ကို proxy လုပ်ပါသည်။ `npm run preview --prefix web` က production build ကို port `4173` ပေါ်တွင် ဝန်ဆောင်မှုပေးပြီး ထို proxy ကို မစီစဉ်ပါ။
 
 In production, use the `web` image (Caddy) with `deploy/Caddyfile`: it serves the static build, reverse-proxies `/api/*` and `/ready` to `myat-kaung-api:4000`, and sets `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` headers.
 
-## Receipt files
+Production တွင် `deploy/Caddyfile` နှင့်အတူ `web` image (Caddy) ကို သုံးပါ။ ၎င်းက static build ကို ဝန်ဆောင်မှုပေးပြီး `/api/*` နှင့် `/ready` ကို `myat-kaung-api:4000` သို့ reverse-proxy လုပ်ကာ `X-Content-Type-Options`၊ `X-Frame-Options` နှင့် `Referrer-Policy` header များကို သတ်မှတ်ပေးပါသည်။
 
-When the API working directory is `server`, receipt bytes are stored in:
+## Receipt files · ပြေစာဖိုင်များ
+
+When the API working directory is `server`, receipt bytes are stored in: / API working directory သည် `server` ဖြစ်ပါက ပြေစာ byte များကို အောက်ပါတွင် သိမ်းပါသည်:
 
 - `server/var/receipts`
 - `server/var/receipts-staging`
 
 The API creates a directory when a receipt is saved. PostgreSQL custom dumps do not contain these files. In the api container these paths are named volumes under `/app/server/var/...`.
 
-## Backup
+ပြေစာကို သိမ်းသည့်အခါ API က ဖိုင်တွဲကို ဖန်တီးပါသည်။ PostgreSQL custom dump များထဲတွင် ဤဖိုင်များ မပါဝင်ပါ။ api container တွင်မူ ဤလမ်းကြောင်းများသည် `/app/server/var/...` အောက်ရှိ named volume များ ဖြစ်ပါသည်။
+
+## Backup · အရန်သိမ်းခြင်း
 
 Keep database dumps and receipt copies together as one backup, stored outside the application source tree when possible.
 
+Database dump နှင့် ပြေစာမိတ္တူကို တစ်စုတည်းသော backup အဖြစ် သိမ်းပါ။ ဖြစ်နိုင်ပါက application source tree အပြင်တွင် သိမ်းပါ။
+
 1. Create a PostgreSQL custom-format dump of the application database. The admin API does this with `POST /api/backup` and JSON `{ "confirm": true }`. It runs `pg_dump --format=custom` and writes under `BACKUP_DIR` (default `server/var/backups`) as `backup_YYYYMMDDTHHMMSSZ.dump`. The same dump can be made with `pg_dump --format=custom --file <outside-path>.dump` using `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`, and `PGPASSWORD` in the environment. Do not put the password in the command text.
+   Application database ၏ PostgreSQL custom-format dump ကို ဖန်တီးပါ။ Admin API က `POST /api/backup` နှင့် JSON `{ "confirm": true }` ဖြင့် ၎င်းကို လုပ်ဆောင်ပါသည်။ ၎င်းက `pg_dump --format=custom` ကို run ပြီး `BACKUP_DIR` အောက် (မူလက `server/var/backups`) တွင် `backup_YYYYMMDDTHHMMSSZ.dump` အဖြစ် ရေးပါသည်။ တူညီသော dump ကို environment တွင် `PGHOST`၊ `PGPORT`၊ `PGUSER`၊ `PGDATABASE` နှင့် `PGPASSWORD` တို့ကို သုံးပြီး `pg_dump --format=custom --file <outside-path>.dump` ဖြင့် ဖန်တီးနိုင်ပါသည်။ Password ကို command စာသားထဲတွင် မထည့်ပါနှင့်။
 2. Copy `server/var/receipts` and `server/var/receipts-staging` into the same backup location. An empty directory is still part of the backup.
+   `server/var/receipts` နှင့် `server/var/receipts-staging` ကို တူညီသော backup နေရာသို့ ကူးပါ။ ဖိုင်တွဲ ဗလာဖြစ်နေသည်ဖြစ်စေ backup ၏ အစိတ်အပိုင်းတစ်ခု ဖြစ်ပါသည်။
 
 The dump does not include receipt files. Restoring only the dump leaves receipt bytes behind.
 
-## Restore
+Dump ထဲတွင် ပြေစာဖိုင်များ မပါဝင်ပါ။ Dump ကိုသာ ပြန် restore လုပ်ပါက ပြေစာ byte များ ကျန်ရစ်ခဲ့ပါမည်။
+
+## Restore · ပြန်လည်တင်ခြင်း
 
 Practice on a new empty database that is not `myat_kaung`, `myat_kaung_test`, or `myat_kaung_restore_check`.
 
-1. Create that empty database.
-2. Restore the custom dump into it with `pg_restore --dbname <disposable-database> --exit-on-error <dump-file>`. Do not add `--clean` unless you intend to drop objects already in that database.
-3. Copy the receipt directories that were saved with that same dump back to `server/var/receipts` and `server/var/receipts-staging` only for the server you intend to run against the restored database. Stop writes to those directories before replacing them.
-4. Point a disposable `DATABASE_URL` at the restored database and check `SELECT current_database()` before starting an API against it.
+`myat_kaung`၊ `myat_kaung_test` သို့မဟုတ် `myat_kaung_restore_check` မဟုတ်သော database အသစ် အလွတ်တစ်ခုပေါ်တွင်သာ လေ့ကျင့်ပါ။
+
+1. Create that empty database. / ထို database အလွတ်ကို ဖန်တီးပါ။
+2. Restore the custom dump into it with `pg_restore --dbname <disposable-database> --exit-on-error <dump-file>`. Do not add `--clean` unless you intend to drop objects already in that database. / Custom dump ကို `pg_restore --dbname <disposable-database> --exit-on-error <dump-file>` ဖြင့် ထို database ထဲသို့ ပြန် restore လုပ်ပါ။ ထို database ထဲရှိ object များကို ဖျက်လိုသည်ကလွဲလျှင် `--clean` ကို မထည့်ပါနှင့်။
+3. Copy the receipt directories that were saved with that same dump back to `server/var/receipts` and `server/var/receipts-staging` only for the server you intend to run against the restored database. Stop writes to those directories before replacing them. / ထို dump နှင့်အတူ သိမ်းထားသော ပြေစာဖိုင်တွဲများကို restore လုပ်ထားသော database ကို run မည့် server အတွက်သာ `server/var/receipts` နှင့် `server/var/receipts-staging` သို့ ပြန်ကူးပါ။ အစားထိုးမပြုမီ ထိုဖိုင်တွဲများသို့ ရေးသားခြင်းကို ရပ်ပါ။
+4. Point a disposable `DATABASE_URL` at the restored database and check `SELECT current_database()` before starting an API against it. / Disposable `DATABASE_URL` ကို restore လုပ်ထားသော database သို့ ညွှန်းပြီး API ကို စတင်မလုပ်မီ `SELECT current_database()` ဖြင့် စစ်ပါ။
 
 The in-app restore route is `POST /api/backup/restore` with JSON `{ "confirm": "RESTORE", "file": "backup_YYYYMMDDTHHMMSSZ.dump" }`. The file must already be in the backup directory. Before restore, the API writes a `prerestore_...dump` of the current database; if that fails, restore does not run. The route then runs `pg_restore --clean --if-exists` against the database in `DATABASE_URL`. That is destructive to the selected database, and it does not restore receipt files. Do not use it against a database you need to keep. Test it only against a separate disposable database.
 
-## Dependency licenses
+In-app restore route မှာ `POST /api/backup/restore` ဖြစ်ပြီး JSON `{ "confirm": "RESTORE", "file": "backup_YYYYMMDDTHHMMSSZ.dump" }` ကို သုံးပါသည်။ ဖိုင်သည် backup ဖိုင်တွဲထဲတွင် ရှိပြီးသား ဖြစ်ရပါမည်။ Restore မလုပ်မီ API က လက်ရှိ database ၏ `prerestore_...dump` ကို ရေးပါသည်။ ၎င်း ကျရှုံးပါက restore ကို run မလုပ်ပါ။ ထို့နောက် route က `DATABASE_URL` ထဲရှိ database ကို `pg_restore --clean --if-exists` ဖြင့် run ပါသည်။ ၎င်းသည် ရွေးထားသော database ကို ဖျက်ဆီးနိုင်ပြီး ပြေစာဖိုင်များကို ပြန် restore မလုပ်ပါ။ ထိန်းသိမ်းရန် လိုအပ်သော database ပေါ်တွင် မသုံးပါနှင့်။ သီးခြား disposable database ပေါ်တွင်သာ စမ်းပါ။
+
+## Dependency licenses · Dependency လိုင်စင်များ
 
 [Dependency license inventory](docs/DEPENDENCY-LICENSES.csv) is generated from the three lockfiles. Consult each package for its full license and attribution notices.
+
+[Dependency license inventory](docs/DEPENDENCY-LICENSES.csv) ကို lockfile သုံးခုမှ ထုတ်ယူထားပါသည်။ လိုင်စင်နှင့် attribution အကြောင်းကြားစာအပြည့်အစုံကို package တစ်ခုချင်းစီတွင် ကြည့်ပါ။

@@ -25,7 +25,7 @@
     },
     {
       "path": "CODE_OF_CONDUCT.md",
-      "sha256": "69d7029d2b9469738be4c5735518094570b033bae852c52e0acfbd6c9d3fc2d6"
+      "sha256": "daa9c1e4667d4baa2c8480e81ca8f021f340a819e9bbee95aaba445702251d87"
     },
     {
       "path": "Containerfile",
@@ -33,7 +33,7 @@
     },
     {
       "path": "CONTRIBUTING.md",
-      "sha256": "3663c47a15bddc3802f1077b799d989ca0bdc3364c9cb82301ae5eb2c8d968e2"
+      "sha256": "f1a6290918c5f8e65f650a661c9fcda60b11cb9f4df29ac7b3d671158a10225e"
     },
     {
       "path": "deploy/Caddyfile",
@@ -45,19 +45,19 @@
     },
     {
       "path": "docs/GETTING-STARTED.my.md",
-      "sha256": "62218147baa5aeeb0ff0656b6ed84963d994c6eab8e7c977662f2185fbc7a77c"
+      "sha256": "72f2e669cbf80c62dfbf11940621706a599cfc76755e700b29a1952cf728ba66"
     },
     {
       "path": "docs/MIGRATION.my.md",
-      "sha256": "d721b653a8991375c2c29f3681332fe18a0803034303a6674c6aa20d2cd48996"
+      "sha256": "ea72cca7d6279b133ccc02cc14602caefb2416b76dfb1f3ff1f78832d8995d16"
     },
     {
       "path": "docs/RELEASE.my.md",
-      "sha256": "ffc4bfdc8307607bca1967aa0201a766b266dda475908bd46de121aaff3d4e9f"
+      "sha256": "28095e323ebd3b2aa8a1afe024af08db496ba7f9b082e533bdbfd405f5347965"
     },
     {
       "path": "docs/SECURITY-RISKS.md",
-      "sha256": "204ec940070e66287e66e986d742002774eb44552a139ba1b71d2e8551f4f8c4"
+      "sha256": "cf3c311f4fab8a5354e4b21e798df2edfa763f4a514d632c3b3a78a109ace8d6"
     },
     {
       "path": "LICENSE",
@@ -73,7 +73,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "fab22c4db58c8290432b8f02c6a36ca833399515a95cee94b1700dce8511693f"
+      "sha256": "32c34c7e17f4cfb7b173de661db3a652b489b5216fdc4ba6be5ed1317112ea3f"
     },
     {
       "path": "scripts/setup.mjs",
@@ -81,7 +81,7 @@
     },
     {
       "path": "SECURITY.md",
-      "sha256": "c79ce38d1d4ed981816f344a1d48ba051b3c0a68272102856f1f5b36af73cb3b"
+      "sha256": "0822e4bb793cf4c526f21887ac641a8311369adfb5357014708bc10d992bda6d"
     },
     {
       "path": "server/.env.example",
