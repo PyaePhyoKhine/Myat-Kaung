@@ -26,6 +26,18 @@ This guide is for developers who want to read and change the code. For general c
 
 ## စတင်ရန် · Getting set up
 
+### အလွယ်ဆုံး နည်းလမ်း — Root မှ `npm run setup` · Easiest way — `npm run setup` from the root
+
+Repository root (`package.json` ရှိသောနေရာ) တွင် အောက်ပါ command ကို run ပါ။ PostgreSQL ကို အရင် install လုပ်ထားပြီး `127.0.0.1:5432` မှာ service run နေရပါမည်။ / Run this command from the repository root (where `package.json` is). PostgreSQL must already be installed and running on `127.0.0.1:5432`.
+
+```bash
+npm run setup
+```
+
+`scripts/setup.mjs` က Node/npm version စစ်ခြင်း၊ PostgreSQL port စစ်ခြင်း၊ `server`/`web` အတွက် `npm ci`၊ `server/.env` မရှိပါက အသစ်ဖန်တီးခြင်း (ရှိပြီးသားဖိုင်ကို မပြင်ပါ)၊ `myat_kaung` database မရှိပါက ဖန်တီးခြင်း၊ Prisma generate + `prisma migrate deploy` နှင့် API (`http://127.0.0.1:4000`) / Web (`http://localhost:5173`) စတင်ခြင်းတို့ကို လုပ်ပေးပါသည်။ `Ctrl+C` နှိပ်လျှင် နှစ်ခုလုံး ရပ်ပါသည်။ / `scripts/setup.mjs` checks the Node/npm version and the PostgreSQL port, runs `npm ci` for `server`/`web`, creates `server/.env` if missing (never modifies an existing one), creates the `myat_kaung` database if missing, runs Prisma generate + `prisma migrate deploy`, then starts the API (`http://127.0.0.1:4000`) and Web (`http://localhost:5173`). Press `Ctrl+C` to stop both.
+
+### လက်စစ် နည်းလမ်း · Manual way
+
 ```bash
 npm ci --prefix server
 npm ci --prefix web

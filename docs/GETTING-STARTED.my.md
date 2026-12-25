@@ -2,16 +2,11 @@
 
 ## လိုအပ်သော software · Required software
 
-- Node.js နှင့် npm / Node.js and npm
-- PostgreSQL နှင့် ၎င်း၏ `pg_dump`၊ `pg_restore` tools / PostgreSQL with its `pg_dump` and `pg_restore` tools
+- **Node.js 22 LTS (သို့မဟုတ် ^20.19 / >=24)** — `node` နှင့် `npm` ပါဝင်ပါသည်။ Download: <https://nodejs.org/en/download> (Windows ဆိုပါက Windows Installer `.msi` ကို ရွေးပါ။ ဥပမာ စမ်းသပ်အသုံးပြုထားသော version: `node-v22.23.5-x64.msi`)။ / **Node.js 22 LTS (or ^20.19 / >=24)** — includes `node` and `npm`. Download: <https://nodejs.org/en/download> (on Windows pick the Windows Installer `.msi`; tested version: `node-v22.23.5-x64.msi`).
+- **PostgreSQL 16** — `pg_dump` နှင့် `pg_restore` tools များ ပါဝင်ပါသည်။ Download: <https://www.postgresql.org/download/windows/> (Windows installer; ဥပမာ စမ်းသပ်အသုံးပြုထားသော version: `postgresql-16.16-2-windows-x64.exe`။ Installer ထဲတွင် server ကို `127.0.0.1:5432` မှာ run စေပါ။) / **PostgreSQL 16** — includes the `pg_dump` and `pg_restore` tools. Download: <https://www.postgresql.org/download/windows/> (Windows installer; tested version: `postgresql-16.16-2-windows-x64.exe`. Let the installer run the server on `127.0.0.1:5432`.)
 
 ## ကိုယ်ပိုင်ကွန်ပျူတာတွင် စတင်ခြင်း · Starting on your own computer
 
-1. Project ကို download သို့မဟုတ် clone လုပ်ပြီး project folder ထဲတွင် terminal ဖွင့်ပါ။ / Download or clone the project and open a terminal in the project folder.
-2. `npm ci --prefix server` နှင့် `npm ci --prefix web` ကို run ပါ။ / Run `npm ci --prefix server` and `npm ci --prefix web`.
-3. PostgreSQL တွင် database အသစ်တစ်ခု ဖန်တီးပါ။ `server/.env.example` ကို `server/.env` အဖြစ် ကူးပြီး `DATABASE_URL` နှင့် `JWT_SECRET` ကို ကိုယ်ပိုင်တန်ဖိုးများဖြင့် ဖြည့်ပါ။ `JWT_SECRET` အတွက် ရှည်လျားပြီး ခန့်မှန်းရန်ခက်သော random တန်ဖိုးကို သုံးပါ။ / Create a new database in PostgreSQL. Copy `server/.env.example` to `server/.env` and fill in your own `DATABASE_URL` and `JWT_SECRET`. Use a long, hard-to-guess random value for `JWT_SECRET`.
-4. `npm run db:generate --prefix server` နှင့် `npm run db:migrate` ကို run ပါ။ အသစ်ဖန်တီးထားသော database ကိုသာ ချိတ်ဆက်ထားကြောင်း အရင်စစ်ပါ။ / Run `npm run db:generate --prefix server` and `npm run db:migrate`. First check that you are connected only to the newly created database.
-5. `npm run dev:all` ကို run ပြီး browser တွင် terminal က ပြသသော web address ကို ဖွင့်ပါ။ ပုံမှန်အားဖြင့် `http://localhost:5173` ဖြစ်ပါသည်။ / Run `npm run dev:all` and open the web address shown in the terminal in your browser. It is usually `http://localhost:5173`.
 
 စမ်းသပ်ရန် database သီးခြားလိုအပ်ပါသည်။ Production တင်ခြင်း၊ container အသုံးပြုခြင်း၊ backup နှင့် restore ဆိုင်ရာ အသေးစိတ်ကို [README](../README.md) တွင် ဖတ်ပါ။ Restore သည် ရွေးထားသော database ရှိ အချက်အလက်များကို ဖျက်၍ အစားထိုးနိုင်သောကြောင့် သီးခြားစမ်းသပ် database ဖြင့်သာ အရင်စမ်းပါ။
 

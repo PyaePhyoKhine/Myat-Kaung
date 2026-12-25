@@ -61,11 +61,11 @@
                   },
                   {
                       "path":  "docs/DEVELOPER-GUIDE.md",
-                      "sha256":  "169027b5296d2f5152ff215abff0b4b68bbc1f8259d8384c29ab377d763cf151"
+                      "sha256":  "8fbab552f448454947a6da0f7d58d3c729cd9b11c7cd90d7ab9ac33ea2fa8608"
                   },
                   {
                       "path":  "docs/GETTING-STARTED.my.md",
-                      "sha256":  "72f2e669cbf80c62dfbf11940621706a599cfc76755e700b29a1952cf728ba66"
+                      "sha256":  "5df660ae76a9e9c9a88272aa90442ae1253447bdee39916c8ce34ed1dc10de45"
                   },
                   {
                       "path":  "docs/MIGRATION.my.md",
@@ -105,7 +105,7 @@
                   },
                   {
                       "path":  "README.md",
-                      "sha256":  "0b23f996ca1b27b612f7ef2d85ed66e0a71592bfe073532335bd338980f8ad0e"
+                      "sha256":  "ca833130021391ac59e19bf73d0d14541665e6cc82b43e5045baaa14284ce36c"
                   },
                   {
                       "path":  "scripts/setup.mjs",

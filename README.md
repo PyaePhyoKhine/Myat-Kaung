@@ -18,11 +18,13 @@ This entire project was written with the help of AI assistants in a “vibe codi
 
 ## Required software · လိုအပ်သော software
 
-- Node.js
-- npm
-- PostgreSQL, including `pg_dump` and `pg_restore` (also installed in the api image via `postgresql-client`)
+- **Node.js 22 LTS (သို့မဟုတ် ^20.19 / >=24)** — `node` နှင့် `npm` ပါဝင်ပါသည်။ Download: <https://nodejs.org/en/download> (Windows ဆိုပါက Windows Installer `.msi` ကို ရွေးပါ။ ဥပမာ စမ်းသပ်အသုံးပြုထားသော version: `node-v22.23.5-x64.msi`)။
+- **PostgreSQL 16** — `pg_dump` နှင့် `pg_restore` tools များ ပါဝင်ပါသည်။ Download: <https://www.postgresql.org/download/windows/> (Windows installer; ဥပမာ စမ်းသပ်အသုံးပြုထားသော version: `postgresql-16.16-2-windows-x64.exe`။ Installer ထဲတွင် server ကို `127.0.0.1:5432` မှာ run စေပါ။)
+- Container အသုံးပြုပါက Node.js / PostgreSQL ကို host ပေါ်တွင် တပ်ဆင်ရန် မလိုပါ — api image ထဲတွင် `postgresql-client` မှတစ်ဆင့် ပါဝင်ပါသည်။
 
-PostgreSQL နှင့် ၎င်း၏ `pg_dump`၊ `pg_restore` tools များ လိုအပ်ပါသည် (api image ထဲတွင်လည်း `postgresql-client` မှတစ်ဆင့် ပါဝင်ပါသည်)။
+- **Node.js 22 LTS (or ^20.19 / >=24)** — includes `node` and `npm`. Download: <https://nodejs.org/en/download> (on Windows pick the Windows Installer `.msi`; tested version: `node-v22.23.5-x64.msi`).
+- **PostgreSQL 16** — includes the `pg_dump` and `pg_restore` tools. Download: <https://www.postgresql.org/download/windows/> (Windows installer; tested version: `postgresql-16.16-2-windows-x64.exe`. Let the installer run the server on `127.0.0.1:5432`.)
+- With containers you do not need Node.js / PostgreSQL on the host — the api image ships `postgresql-client`.
 
 The backup code looks for those PostgreSQL tools on `PATH`, then under `Program Files\PostgreSQL\<version>\bin` on Windows.
 
@@ -40,6 +42,38 @@ Backup code သည် ထို PostgreSQL tools များကို Windows �
 - `docs/MIGRATION.my.md` — migration order and startup behavior (Burmese). / migration အစဉ်နှင့် စတင်လည်ပတ်ပုံ (မြန်မာလို)။
 
 ## Install · တပ်ဆင်ခြင်း
+
+### အလွယ်ဆုံး နည်းလမ်း — Root မှ `npm run setup` · Easiest way — `npm run setup` from the root
+
+Repository root တွင် အောက်ပါ command ကို run ပါ:
+
+```bash
+npm run setup
+```
+
+ဤ command သည် `scripts/setup.mjs` ကို run ပါသည်။ လုပ်ဆောင်ချက်များမှာ —
+
+1. Node/npm version ကို စစ်ဆေးပါသည် (Prisma 7.10.1 အတွက် Node ^20.19၊ ^22.12 သို့မဟုတ် >=24 လိုအပ်ပါသည်)။
+2. PostgreSQL သည် `127.0.0.1:5432` မှာ နားထောင်နေကြောင်း စစ်ဆေးပါသည်။
+3. `server` နှင့် `web` တို့အတွက် `npm ci` ဖြင့် dependencies များကို install လုပ်ပါသည်။
+4. `server/.env` မရှိသေးပါက PostgreSQL user/password ကို မေးပြီး အသစ်ဖန်တီးပါသည် (`JWT_SECRET` ကို အလိုအလျောက် ထုတ်ပေးပါသည်)။ ရှိပြီးသား `server/.env` ကို မပြင်ပါ။
+5. `myat_kaung` database မရှိသေးပါက ဖန်တီးပါသည် (ရှိပြီးသား database ကို မဖျက်ပါ၊ `myat_kaung_test` ကိုတော့ မဖန်တီးပါ)။
+6. Prisma Client ကို generate လုပ်ပြီး `prisma migrate deploy` ကို run ပါသည်။
+7. API (`http://127.0.0.1:4000`) နှင့် Web (`http://localhost:5173`) ကို စတင်ပြီး browser ကို ဖွင့်ပေးပါသည်။ ရပ်ရန် `Ctrl+C` ကို နှိပ်ပါ။
+
+Run this command from the repository root:
+
+```bash
+npm run setup
+```
+
+It runs `scripts/setup.mjs`, which: checks the Node/npm version (Prisma 7.10.1 needs Node ^20.19, ^22.12 or >=24); checks that PostgreSQL listens on `127.0.0.1:5432`; installs dependencies with `npm ci` in `server` and `web`; creates `server/.env` if it is missing (asking for the PostgreSQL user/password and generating `JWT_SECRET` — an existing `server/.env` is never modified); creates the `myat_kaung` database if it does not exist (never deletes an existing database, and never creates `myat_kaung_test`); generates the Prisma Client and runs `prisma migrate deploy`; then starts the API (`http://127.0.0.1:4000`) and the Web app (`http://localhost:5173`) and opens your browser. Press `Ctrl+C` to stop both.
+
+> **မှတ်ချက် · Note:** `npm run setup` ကို repository root (`package.json` ရှိသောနေရာ) မှသာ run ရပါမည်။ `server` သို့မဟုတ် `web` ဖိုင်တွဲထဲက run လျှင် မတွေ့ရပါ။ PostgreSQL ကို အရင် install လုပ်ထားပြီး service run နေမှ setup က အလုပ်လုပ်ပါသည်။
+>
+> Run `npm run setup` only from the repository root (where `package.json` is). It will not be found inside `server` or `web`. PostgreSQL must already be installed and running for setup to work.
+
+### လက်စစ် နည်းလမ်း · Manual way
 
 From the repository root, the project install script is: / Repository root မှ project install script ကို run နိုင်ပါသည်:
 
