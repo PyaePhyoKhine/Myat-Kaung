@@ -41,10 +41,14 @@ jobs:
 
       # The runner's preinstalled pg_dump/pg_restore may be newer than the
       # PostgreSQL 16 service (e.g. emitting `SET transaction_timeout = 0;`,
-      # unknown to PG16). Install the matching 16 client tools so dump and
-      # restore versions line up.
+      # unknown to PG16). Install the matching 16 client tools from the
+      # PostgreSQL APT repository (PGDG), since the default Ubuntu 26.04
+      # archives do not carry postgresql-client-16.
       - name: Install PostgreSQL 16 client tools
         run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc --fail https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
           sudo apt-get update
           sudo apt-get install -y postgresql-client-16
           echo "PATH=/usr/lib/postgresql/16/bin:$PATH" >> "$GITHUB_ENV"
