@@ -33,11 +33,15 @@
                   },
                   {
                       "path":  "CONTRIBUTING.md",
-                      "sha256":  "f1a6290918c5f8e65f650a661c9fcda60b11cb9f4df29ac7b3d671158a10225e"
+                      "sha256":  "930f30f5369ed915749ad49ad26d53be38969f4b31751f7ac409d28d6d0f8cb0"
                   },
                   {
                       "path":  "deploy/Caddyfile",
                       "sha256":  "9cabc2b3c7bb1dcf2cb2ee1481c6933a51bbf012c24604ec3d7c0177c14e5196"
+                  },
+                  {
+                      "path":  "docs/AI-DISCLAIMER.md",
+                      "sha256":  "632735654476b22bbaf294df2b8fef8ede6ad8793d0b4ec7b3c426d7f58aa7cf"
                   },
                   {
                       "path":  "docs/API-REFERENCE.md",
@@ -57,7 +61,7 @@
                   },
                   {
                       "path":  "docs/DEVELOPER-GUIDE.md",
-                      "sha256":  "3260ce24b0e8391ed441e5e74281df808003018d23a18427d2d34fa506736bde"
+                      "sha256":  "169027b5296d2f5152ff215abff0b4b68bbc1f8259d8384c29ab377d763cf151"
                   },
                   {
                       "path":  "docs/GETTING-STARTED.my.md",
@@ -69,7 +73,7 @@
                   },
                   {
                       "path":  "docs/README.md",
-                      "sha256":  "f1fca58b8b9a646ed1bd39316dbbaca363d9ffaf187c846515da35d5af7dccd1"
+                      "sha256":  "8b3d62450727fd1a04524dd055b237c448f8a8ada4ad279bd6988bb57c8780a3"
                   },
                   {
                       "path":  "docs/RELEASE.my.md",
@@ -85,7 +89,7 @@
                   },
                   {
                       "path":  "docs/USER-GUIDE.md",
-                      "sha256":  "2fa36cc8213f7b82c6aa9c41a19fced5571462f22ee2fc08c18bbdd05a5c4270"
+                      "sha256":  "8b7f9637c32b098450230e4af5f7a2bd50e99d75353c68364a2baeca535d9dfd"
                   },
                   {
                       "path":  "LICENSE",
@@ -101,7 +105,7 @@
                   },
                   {
                       "path":  "README.md",
-                      "sha256":  "112a558bafb283b56e993c42319cbc2463f1712374f97604f9e2a734211d8d64"
+                      "sha256":  "0b23f996ca1b27b612f7ef2d85ed66e0a71592bfe073532335bd338980f8ad0e"
                   },
                   {
                       "path":  "scripts/setup.mjs",
@@ -109,7 +113,7 @@
                   },
                   {
                       "path":  "SECURITY.md",
-                      "sha256":  "0822e4bb793cf4c526f21887ac641a8311369adfb5357014708bc10d992bda6d"
+                      "sha256":  "0198721baab4eae6b9cea9cf978c3c67f14bed0105ab99ec29888444f6cf1f12"
                   },
                   {
                       "path":  "server/.env.example",

@@ -1,4 +1,4 @@
-﻿# Developer လမ်းညွှန် · Developer guide
+# Developer လမ်းညွှန် · Developer guide
 
 ဤလမ်းညွှန်သည် code ကို ဖတ်ရှုပြင်ဆင်လိုသော developer များအတွက်ဖြစ်ပါသည်။ ပါဝင်ကူညီခြင်း၏ အထွေထွေ စည်းမျဉ်းများကို root [CONTRIBUTING](../CONTRIBUTING.md) တွင် ကြည့်ပါ။ လုံခြုံရေး မူဝါဒကို [SECURITY](../SECURITY.md) တွင် ကြည့်ပါ။
 
@@ -98,3 +98,5 @@ The `server` and `web` packages each have their own `dev`, `build` and `test` sc
 မူရင်း code ကို AGPL-3.0-or-later လိုင်စင်ဖြင့် ဖြန့်ချိထားပါသည်။ ပြင်ဆင်ပြီး ပြန်ဖြန့်ဝေပါက (သို့မဟုတ် ကွန်ရက်မှတစ်ဆင့် အသုံးပြုခွင့်ပေးပါက) သက်ဆိုင်ရာ source code ကို လိုင်စင်အတိုင်း ပေးရပါမည်။ Dependency လိုင်စင်များကို [DEPENDENCY-LICENSES.csv](DEPENDENCY-LICENSES.csv) တွင် ကြည့်ပါ။
 
 The original code is released under AGPL-3.0-or-later. If you distribute a modified version (or let users interact with it over a network), you must provide the corresponding source code under the license. See [DEPENDENCY-LICENSES.csv](DEPENDENCY-LICENSES.csv) for dependency licenses.
+
+> **သတိပေးချက် · Notice:** ဤ project တစ်ခုလုံးကို AI assistant များဖြင့် “vibe coding” ပုံစံဖြင့် ရေးသားထားသောကြောင့် AI က ထုတ်ပေးသော code တွင် အမှားများ ပါဝင်နိုင်ပါသည်။ ပြောင်းလဲမှုတိုင်းကို ကိုယ်တိုင်ဖတ်ရှုစစ်ဆေးပြီး tests run ကာ disposable database ပေါ်တွင်သာ စမ်းသပ်ပါ။ အပြည့်အစုံကို [AI-assisted development သတိပေးချက်](AI-DISCLAIMER.md) တွင် ကြည့်ပါ။ / This entire project was written with AI assistants in a “vibe coding” style, so AI-generated code can contain errors. Read every change yourself, run the tests, and test only on a disposable database. See the full [AI-assisted development notice](AI-DISCLAIMER.md).

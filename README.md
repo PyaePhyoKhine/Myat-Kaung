@@ -10,6 +10,12 @@ Myat-Kaung is a shop accounting web application for purchases, sales, stock, and
 
 The original code of this project is released under the GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later). See LICENSE for the full text. If you distribute a modified version, or let users interact with it over a network, you must follow the license terms — in particular, provide the corresponding source code under the same license.
 
+## AI-assisted development notice · AI ဖြင့် ရေးသားထားကြောင်း သတိပေးချက်
+
+ဤ project တစ်ခုလုံးကို AI assistant များ၏ အကူအညီဖြင့် “vibe coding” ပုံစံဖြင့် ရေးသားတီထွင်ထားခြင်း ဖြစ်ပါသည်။ AI က ထုတ်ပေးသော code နှင့် စာရွက်စာတမ်းများသည် အမှားပါဝင်နိုင်ပါသည်။ မသုံးမီ ကိုယ်တိုင်စမ်းသပ်စစ်ဆေးပြီး backup ယူထားပါ။ အပြည့်အစုံကို [AI-assisted development သတိပေးချက်](docs/AI-DISCLAIMER.md) တွင် ကြည့်ပါ။
+
+This entire project was written with the help of AI assistants in a “vibe coding” style. Code and documentation produced by AI can contain errors. Test and review it yourself, and take a backup, before using it. See the full [AI-assisted development notice](docs/AI-DISCLAIMER.md).
+
 ## Required software · လိုအပ်သော software
 
 - Node.js
@@ -302,3 +308,4 @@ All documentation is collected in [docs/README.md](docs/README.md). Every page i
 - [CONTRIBUTING.md](CONTRIBUTING.md) — ပါဝင်ကူညီရန် လမ်းညွှန်ချက်များ / How to contribute.
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — အသိုင်းအဝိုင်း စည်းကမ်းများ / Community rules.
 - [DEPENDENCY-LICENSES.csv](docs/DEPENDENCY-LICENSES.csv) — Dependency လိုင်စင် စာရင်း / Dependency license inventory.
+- [AI-assisted development သတိပေးချက် · AI-assisted development notice](docs/AI-DISCLAIMER.md) — AI/vibe coding ဖြင့် ရေးသားထားကြောင်းနှင့် အမှားရှိနိုင်ကြောင်း / Written with AI/vibe coding; may contain errors.

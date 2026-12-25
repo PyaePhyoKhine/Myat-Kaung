@@ -33,3 +33,4 @@ All Myat-Kaung documentation is collected here. Every page is bilingual — Engl
 | [SECURITY](../SECURITY.md) | လုံခြုံရေး မူဝါဒနှင့် သတင်းပို့ရန် လမ်းညွှန်ချက် / Security policy and reporting |
 | [SECURITY-RISKS](SECURITY-RISKS.md) | လုံခြုံရေးနှင့် dependency risk မှတ်တမ်းများ / Security and dependency risk records |
 | [DEPENDENCY-LICENSES.csv](DEPENDENCY-LICENSES.csv) | Dependency လိုင်စင် စာရင်း / Dependency license inventory |
+| [AI-assisted development သတိပေးချက် · AI-assisted development notice](AI-DISCLAIMER.md) | Project ကို AI/vibe coding ဖြင့် ရေးသားထားကြောင်းနှင့် အမှားရှိနိုင်ကြောင်း သတိပေးချက် / Notice that the project was written with AI/vibe coding and may contain errors |
