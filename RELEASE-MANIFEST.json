@@ -65,7 +65,7 @@
                   },
                   {
                       "path":  "docs/GETTING-STARTED.my.md",
-                      "sha256":  "5df660ae76a9e9c9a88272aa90442ae1253447bdee39916c8ce34ed1dc10de45"
+                      "sha256":  "4d154be446b108cf504f507ad6a620ff66a479b3d65fd8f98c7117553782324b"
                   },
                   {
                       "path":  "docs/MIGRATION.my.md",
@@ -105,7 +105,19 @@
                   },
                   {
                       "path":  "README.md",
-                      "sha256":  "ca833130021391ac59e19bf73d0d14541665e6cc82b43e5045baaa14284ce36c"
+                      "sha256":  "dfcff08de67b368d8bcb23de56391bab92b2ac164aad272dbca27d1142f008cb"
+                  },
+                  {
+                      "path":  "scripts/install-linux.sh",
+                      "sha256":  "e81e1d1d41b02b890ba52d376fae54e410872227956b0f36480e5255b606eb50"
+                  },
+                  {
+                      "path":  "scripts/start.ps1",
+                      "sha256":  "58b0ef4f88952930e6cde23b3579bb48910bf79ab5e3ee9c78d58de14d99258a"
+                  },
+                  {
+                      "path":  "scripts/start.sh",
+                      "sha256":  "b935ab34bde6ba1583cae520b043f1316bbe47fc76004b794d7a37650931d610"
                   },
                   {
                       "path":  "scripts/setup.mjs",

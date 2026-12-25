@@ -43,6 +43,50 @@ Backup code သည် ထို PostgreSQL tools များကို Windows �
 
 ## Install · တပ်ဆင်ခြင်း
 
+### OS အလိုက် လိုအပ်ချက်များ · Requirements by OS
+
+သုံးနိုင်သော စက်များ / Supported machines: Windows အခြားစက် · Ubuntu 24.04 LTS Server · Ubuntu 24.04 LTS GNOME Desktop · Fedora 45 Workstation · Fedora 45 Silverblue။
+
+အနည်းဆုံး လိုအပ်ချက်များ / Minimum requirements:
+
+- Node.js 22.12 သို့မဟုတ် အသစ် (20.19 လည်းရ) နှင့် npm 7 သို့မဟုတ် အသစ် — Ubuntu 24.04 ပါလာသော Node 18 သည် **မရပါ**။ / Node.js 22.12 or newer (20.19 also works) and npm 7 or newer — the Node 18 shipped with Ubuntu 24.04 does **not** work.
+- PostgreSQL — `127.0.0.1` port `5432` မှာ ဖွင့်ထားရမည်။ Backup လုပ်မည်ဆိုပါက `pg_dump` နှင့် `pg_restore` သည် `PATH` မှာ ရှိရမည်။ / PostgreSQL listening on `127.0.0.1` port `5432`. For backups, `pg_dump` and `pg_restore` must be on `PATH`.
+
+**Windows (အခြားစက်):** Node.js installer (<https://nodejs.org/en/download>) နှင့် PostgreSQL Windows installer (<https://www.postgresql.org/download/windows/>) ကို install လုပ်ပါ။ ပြီးရင် အောက်ပါ `npm run setup` ကို သုံးပါ။ / **Windows (another machine):** install the Node.js installer (<https://nodejs.org/en/download>) and the PostgreSQL Windows installer (<https://www.postgresql.org/download/windows/>), then use `npm run setup` below.
+
+**Ubuntu 24.04 (Desktop သို့မဟုတ် Server):**
+
+```bash
+sudo apt update
+sudo apt install -y postgresql postgresql-contrib postgresql-client curl ca-certificates gnupg unzip
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+sudo systemctl enable --now postgresql
+sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'choose-a-password';"
+```
+
+**Fedora 45 Workstation:**
+
+```bash
+sudo dnf install -y nodejs npm postgresql-server postgresql unzip
+sudo postgresql-setup --initdb
+sudo systemctl enable --now postgresql
+sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'choose-a-password';"
+```
+
+Fedora တွင် `127.0.0.1` က `ident` ဖြစ်နေပါက `pg_hba.conf` ကို `scram-sha-256` သို့ ပြင်ပြီး PostgreSQL ကို reload လုပ်ပါ။ / On Fedora, if `127.0.0.1` uses `ident`, change `pg_hba.conf` to `scram-sha-256` and reload PostgreSQL.
+
+**Fedora 45 Silverblue:** Host ပေါ်တွင် Podman ဖြင့် PostgreSQL ကို ဖွင့်ပါ၊ ပြီးရင် `toolbox enter` လုပ်ပြီး Node 22 ကို တပ်ဆင်ပါ။ သို့မဟုတ် `./scripts/install-linux.sh` က ထိုအဆင့်များကို အလိုအလျောက် လုပ်ပေးပါသည် (Silverblue host တွင် PostgreSQL container `myat-kaung-pg` ကို ဖွင့်ပြီး toolbox ထဲ ဝင်ခိုင်းပါသည်)။ / **Fedora 45 Silverblue:** run PostgreSQL on the host with Podman, then `toolbox enter` and install Node 22 inside the toolbox. Or let `./scripts/install-linux.sh` do it automatically (on the Silverblue host it starts the PostgreSQL container `myat-kaung-pg` and asks you to enter the toolbox).
+
+Source ကို ရယူခြင်း / Getting the source:
+
+```bash
+git clone https://github.com/PyaePhyoKhine/Myat-Kaung.git
+cd Myat-Kaung
+```
+
+Zip ဖြင့် ရယူပါက ဖြည်ပြီး ထိုဖိုင်တွဲထဲသို့ ဝင်ပါ။ Linux တွင်ဆိုပါက `chmod +x scripts/*.sh` ကို run ပါ။ ဖိုင်တွဲထဲတွင် `package.json`၊ `server`၊ `web`၊ `scripts` ရှိရမည်။ `server/.env` မရှိရသေးပါ — ဒါ ပုံမှန်ပါ။ Source ထဲတွင် ဆိုင်အချက်အလက်၊ dump၊ ပြေစာပုံ၊ စကားဝှက် (`server/.env`) နှင့် `node_modules` မပါဝင်ပါ။ ဆိုင်အသစ်တွင် ဗလာ database အသစ်ဖြင့် စတင်ပါသည်။ / Or download the ZIP, extract it, then enter that folder. On Linux run `chmod +x scripts/*.sh`. It must contain `package.json`, `server`, `web` and `scripts`. `server/.env` does not exist yet — that is normal. The source contains no shop data, dumps, receipt images, passwords (`server/.env`) or `node_modules`. You start on a new machine with an empty database.
+
 ### အလွယ်ဆုံး နည်းလမ်း — Root မှ `npm run setup` · Easiest way — `npm run setup` from the root
 
 Repository root တွင် အောက်ပါ command ကို run ပါ:
@@ -72,6 +116,60 @@ It runs `scripts/setup.mjs`, which: checks the Node/npm version (Prisma 7.10.1 n
 > **မှတ်ချက် · Note:** `npm run setup` ကို repository root (`package.json` ရှိသောနေရာ) မှသာ run ရပါမည်။ `server` သို့မဟုတ် `web` ဖိုင်တွဲထဲက run လျှင် မတွေ့ရပါ။ PostgreSQL ကို အရင် install လုပ်ထားပြီး service run နေမှ setup က အလုပ်လုပ်ပါသည်။
 >
 > Run `npm run setup` only from the repository root (where `package.json` is). It will not be found inside `server` or `web`. PostgreSQL must already be installed and running for setup to work.
+
+### Linux တွင် script ဖြင့် · On Linux with the script
+
+Ubuntu/Fedora တွင် Node.js နှင့် PostgreSQL တပ်ဆင်ခြင်းကိုပါ script က လုပ်ပေးနိုင်ပါသည်:
+
+```bash
+chmod +x scripts/*.sh
+./scripts/install-linux.sh
+```
+
+`scripts/install-linux.sh` သည် OS ကို သိပြီး Ubuntu တွင် Node 22 (NodeSource) နှင့် PostgreSQL ကို၊ Fedora တွင် `nodejs`/`npm` နှင့် PostgreSQL server ကို တပ်ဆင်ကာ စကားဝှက်နှင့် `pg_hba.conf` (`ident` → `scram-sha-256`) ကို ပြင်ပြီး နောက်ဆုံး `npm run setup` ကို ဆက်ခေါ်ပါသည်။ Silverblue host တွင်ဆိုပါက Podman PostgreSQL container ကို ဖွင့်ပြီး `toolbox enter` ဖြင့် အတွင်းထဲက ဆက်လုပ်ခိုင်းပါသည်။ Root အဖြစ် run မရပါ — သာမန် user အဖြစ် run ပါ။
+
+On Ubuntu/Fedora the script can also install Node.js and PostgreSQL for you:
+
+```bash
+chmod +x scripts/*.sh
+./scripts/install-linux.sh
+```
+
+`scripts/install-linux.sh` detects the OS, installs Node 22 (NodeSource) and PostgreSQL on Ubuntu, or `nodejs`/`npm` and the PostgreSQL server on Fedora, sets the password and fixes `pg_hba.conf` (`ident` → `scram-sha-256`), then calls `npm run setup`. On a Silverblue host it starts the Podman PostgreSQL container and tells you to continue inside `toolbox enter`. Do not run it as root — use a normal user.
+
+### နောက်တစ်ခါ ပြန်ဖွင့်ရန် · Starting again later
+
+PostgreSQL service ကို ဖွင့်ထားပါ။ ပြီးရင် —
+
+```bash
+# Linux
+./scripts/start.sh
+
+# Windows (PowerShell)
+powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1
+```
+
+`scripts/start.sh` နှင့် `scripts/start.ps1` တို့သည် ပထမဆုံး setup မပြီးသေးပါက `npm run setup` ကို အလိုအလျောက် ခေါ်ပြီး၊ ပြီးပါက API နှင့် Web ကို စတင်ပေးပါသည်။ ရပ်ရန် `Ctrl+C` ကို နှိပ်ပါ။ script မသုံးဘဲ terminal နှစ်ခုတွင် `npm run dev:api` နှင့် `npm run dev:web` ကိုလည်း သီးခြား run နိုင်ပါသည်။ Ubuntu Server တွင် browser မရှိပါက အခြားစက်မှ `http://<server-ip>:5173` ကို ဖွင့်ပါ။
+
+Keep the PostgreSQL service running, then —
+
+```bash
+# Linux
+./scripts/start.sh
+
+# Windows (PowerShell)
+powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1
+```
+
+`scripts/start.sh` and `scripts/start.ps1` call `npm run setup` automatically if the first setup is not done yet, otherwise they start the API and Web. Press `Ctrl+C` to stop. Without the scripts, run `npm run dev:api` and `npm run dev:web` in two terminals. On Ubuntu Server without a browser, open `http://<server-ip>:5173` from another machine.
+
+### မလုပ်ရမည့် အရာများ · Do not do these
+
+- ဒီဆိုင်က database ကို ဆိုင်အသစ်ဆီ မကူးပါနှင့်။ Data မတူပါ။ / Do not copy this shop's database to a new shop. The data is different.
+- `server/.env` ကို တစ်ခြားစက်ကနေ ကူးမသုံးပါနှင့်။ / Do not copy `server/.env` from another machine.
+- Windows `node_modules` ကို Linux ဆီ မကူးပါနှင့်။ / Do not copy Windows `node_modules` to Linux.
+- `npm run db:push` မသုံးပါနှင့်။ / Never use `npm run db:push`.
+- Production တွင် `NODE_ENV=production` ထားပြီး setup မလုပ်ပါနှင့်။ / Do not run setup with `NODE_ENV=production`.
 
 ### လက်စစ် နည်းလမ်း · Manual way
 
