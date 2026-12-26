@@ -942,6 +942,8 @@ router.post("/lines", async (req: Request, res: Response) => {
         locationId: fallbackLocation,
         confirmNegativeStock: parsed.data.confirmNegativeStock,
       });
+      // Items whose FIFO must be rebuilt: the new line, plus any lines moved to another location.
+      const replayIds = [itemId];
       let transaction = await tx.saleTransaction.findUnique({
         where: {
           customerId_saleDate_sequence: { customerId, saleDate: date, sequence },
@@ -978,9 +980,12 @@ router.post("/lines", async (req: Request, res: Response) => {
         if (requestedLocation && previousLocation !== requestedLocation) {
           const existingLines = await tx.saleLine.findMany({
             where: { transactionId: transaction.id },
-            select: { id: true },
+            select: { id: true, itemId: true },
           });
-          for (const existingLine of existingLines) await syncSaleLineToLedger(existingLine.id, tx);
+          for (const existingLine of existingLines) {
+            await syncSaleLineToLedger(existingLine.id, tx);
+            replayIds.push(existingLine.itemId);
+          }
         }
       }
       const maxSort = await tx.saleLine.aggregate({
@@ -1001,10 +1006,12 @@ router.post("/lines", async (req: Request, res: Response) => {
         },
         include: { item: true, unit: true },
       });
-      await recalcSaleTransactionTotal(transaction.id, tx, Boolean(parsed.data.confirmNegativeStock));
+      const confirmNegative = Boolean(parsed.data.confirmNegativeStock);
+      await recalcSaleTransactionTotal(transaction.id, tx, confirmNegative, false);
       await refreshReceivableStatus(transaction.id, tx);
       await syncSaleLineToLedger(created.id, tx);
-      await replayItems(tx, [itemId], Boolean(parsed.data.confirmNegativeStock));
+      await replayItems(tx, replayIds, confirmNegative);
+      await syncSaleJournal(transaction.id, tx, true, confirmNegative);
       await auditFromRequest(req, "CREATE", "sale_line", created.id, { transactionId: transaction.id }, tx);
       await rememberVoucherDate(getAuth(req).sub, saleDate, tx);
       return created;
