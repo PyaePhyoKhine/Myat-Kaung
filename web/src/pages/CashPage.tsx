@@ -47,6 +47,15 @@ type Expense = {
 };
 type BookLine = { id: string; type: string; description: string; amount: string; direction?: string; date?: string };
 type StatementLine = { id: string; description: string; amount: string; direction?: string };
+type MatchedLine = {
+  id: string;
+  reconciliationId: string;
+  lineDate: string;
+  amount: string;
+  description: string;
+  reconciliation: { moneyAccount: { name: string } };
+};
+
 type ReconReport = {
   statementNet: string;
   expectedClosing: string;
@@ -784,6 +793,33 @@ function Reconciliation({ accounts }: { accounts: MoneyAccount[] }) {
   const [report, setReport] = useState<ReconReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [picks, setPicks] = useState<Record<string, string>>({});
+  const [matched, setMatched] = useState<MatchedLine[]>([]);
+  const confirm = useConfirm();
+
+  const loadMatched = useCallback(async () => {
+    const data = await api<{ lines?: MatchedLine[] }>("/api/cash/matched-lines");
+    setMatched(data?.lines ?? []);
+  }, []);
+
+  useEffect(() => {
+    loadMatched().catch(() => undefined);
+  }, [loadMatched]);
+
+  async function unmatch(line: MatchedLine) {
+    const ok = await confirm({
+      title: "အတွဲဖြုတ်မယ်",
+      body: `${line.description} · ${fmtMoney(line.amount)}`,
+      confirmLabel: "ဖြုတ်မယ်",
+    });
+    if (!ok) return;
+    setError(null);
+    await api(`/api/cash/reconciliations/${line.reconciliationId}/match`, {
+      method: "POST",
+      json: { lineId: line.id, matchedType: null, matchedId: null },
+    });
+    await loadMatched();
+    if (reconId) setReport(await api<ReconReport>(`/api/cash/reconciliations/${reconId}`));
+  }
 
   useEffect(() => {
     setMoneyAccountId((current) => current || pickDefaultMoneyAccountId(accounts));
@@ -818,6 +854,8 @@ function Reconciliation({ accounts }: { accounts: MoneyAccount[] }) {
       method: "POST",
       json: { lineId, matchedType, matchedId },
     });
+    setError(null);
+    await loadMatched();
     setReport(await api<ReconReport>(`/api/cash/reconciliations/${reconId}`));
   }
 
@@ -974,6 +1012,46 @@ function Reconciliation({ accounts }: { accounts: MoneyAccount[] }) {
           )}
         </Panel>
       </div>
+      {matched.length > 0 ? (
+        <TableWrap>
+          <DataTable>
+            <thead>
+              <tr>
+                <th>ချိတ်ထားပြီးသော ဘဏ်လိုင်း</th>
+                <th>ငွေအကောင့်</th>
+                <th>ရက်စွဲ</th>
+                <th>
+                  <span className="mk-num">ပမာဏ</span>
+                </th>
+                <th>
+                  <span className="mk-sr">လုပ်ဆောင်ချက်</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {matched.map((line) => (
+                <tr key={line.id}>
+                  <td>{line.description}</td>
+                  <td>{line.reconciliation.moneyAccount.name}</td>
+                  <td>{fmtDate(line.lineDate)}</td>
+                  <td>
+                    <Num value={line.amount} />
+                  </td>
+                  <td>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => void unmatch(line).catch((err) => setError(err instanceof Error ? err.message : "ဖြုတ်မရပါ"))}
+                    >
+                      ဖြုတ်မယ်
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        </TableWrap>
+      ) : null}
     </div>
   );
 }

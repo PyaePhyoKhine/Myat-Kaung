@@ -6,6 +6,7 @@ import { PAYMENT_LIST_LIMIT_DEFAULT, moneyText, paymentRangeWhere, queryPaymentD
 import { cashDownReceiptAmount } from "../lib/cashDownReceipt.js";
 import { assertWithinOutstanding, outstandingBalance, parsePositivePaymentAmount, sessionMoney } from "../lib/outstanding.js";
 import { lockKey, prisma, runTx, type Db } from "../lib/prisma.js";
+import { assertNotBankMatched } from "../lib/bankMatch.js";
 import { dateOnlySchema, parseDateOnly } from "../lib/dates.js";
 import { RequestError, oneParam } from "../lib/http.js";
 import { parseStockQuantity } from "../lib/stockQuantity.js";
@@ -1265,6 +1266,7 @@ async function purgeSaleTransaction(id: string, db: Db = prisma): Promise<{ line
       },
     });
     if (!existing) return null;
+    await assertNotBankMatched(tx, "SALE_PAYMENT", existing.payments.map((payment) => payment.id));
     const itemIds = existing.lines.map((line) => line.itemId);
     for (const line of existing.lines) {
       await restoreLoanFromConvertedLine(tx, { loanLineId: line.loanLineId, quantity: line.quantity, unitId: line.unitId });
@@ -1575,6 +1577,7 @@ router.delete("/payments/:id", async (req: Request, res: Response) => {
     return res.status(404).json({ error: "Not found" });
   }
   await prisma.$transaction(async (tx) => {
+    await assertNotBankMatched(tx, "SALE_PAYMENT", [existing.id]);
     await tx.salePayment.delete({ where: { id: existing.id } });
     await removeJournal("SALE_PAYMENT", existing.id, tx);
     await refreshReceivableStatus(existing.transactionId, tx);

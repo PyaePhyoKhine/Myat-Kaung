@@ -11,6 +11,7 @@ import { invoiceReturnAmounts } from "../lib/returnAmount.js";
 import { resolveLocationId } from "../lib/inventory.js";
 import { resolveMoneyAccountId } from "../lib/shopSettings.js";
 import { lockKey, prisma, type Db } from "../lib/prisma.js";
+import { assertNotBankMatched } from "../lib/bankMatch.js";
 import { syncPurchaseReturnLineToLedger, syncSalesReturnLineToLedger } from "../lib/stockLedger.js";
 import { auditFromRequest } from "../lib/auditLog.js";
 import { hidesRow, scopedBuyerId } from "../lib/permissions.js";
@@ -260,6 +261,7 @@ router.delete("/sales/:id", requireModule("sales"), async (req: Request, res: Re
   }
   try {
     await prisma.$transaction(async (tx) => {
+      await assertNotBankMatched(tx, "SALES_RETURN", [id]);
       await tx.stockLedgerEntry.deleteMany({ where: { sourceType: "SALES_RETURN", sourceId: { in: existing.lines.map((line) => line.id) } } });
       await removeJournal("SALES_RETURN", id, tx);
       await tx.salesReturn.delete({ where: { id } });
@@ -370,6 +372,7 @@ router.delete("/purchases/:id", requireModule("purchases"), async (req: Request,
   }
   try {
     await prisma.$transaction(async (tx) => {
+      await assertNotBankMatched(tx, "PURCHASE_RETURN", [id]);
       await tx.stockLedgerEntry.deleteMany({
         where: { sourceType: "PURCHASE_RETURN", sourceId: { in: existing.lines.map((line) => line.id) } },
       });

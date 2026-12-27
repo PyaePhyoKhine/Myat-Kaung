@@ -9,6 +9,7 @@ import { cleanupReceiptFiles, isSafeReceiptStoredName, readVerifiedReceipt, rece
 import { dateOnlySchema, parseDateOnly } from "../lib/dates.js";
 import { RequestError } from "../lib/http.js";
 import { lockKey, prisma } from "../lib/prisma.js";
+import { assertNotBankMatched, bankMatchProblem, findBankMatchTarget, lockBankMatch } from "../lib/bankMatch.js";
 import { auditFromRequest } from "../lib/auditLog.js";
 import { moduleAllows } from "../lib/permissions.js";
 import { forbidReadOnlyWrites, getAuth, requireAdmin, requireAuth } from "../middleware/auth.js";
@@ -208,11 +209,7 @@ router.delete("/expenses/:id", async (req: Request, res: Response) => {
   const storedNames = existing.receipts.map((receipt) => receipt.storedName).filter(isSafeReceiptStoredName);
   try {
     await prisma.$transaction(async (tx) => {
-      const matched = await tx.bankStatementLine.findFirst({
-        where: { matchedType: "EXPENSE", matchedId: id },
-        select: { id: true },
-      });
-      if (matched) throw new RequestError(409, "ဘဏ်စာရင်းနှင့် တွဲထား၍ မဖျက်နိုင်ပါ");
+      await assertNotBankMatched(tx, "EXPENSE", [id]);
       await removeJournal("EXPENSE", id, tx);
       await tx.expenseVoucher.delete({ where: { id } });
       await auditFromRequest(req, "DELETE", "expense", id, {
@@ -348,47 +345,51 @@ router.post("/reconciliations/:id/match", async (req: Request, res: Response) =>
   if ((matchedType == null) !== (matchedId == null)) {
     return res.status(400).json({ error: "တွဲရန်အမျိုးအစားနှင့် အိုင်ဒီ နှစ်ခုလုံး လိုအပ်သည်" });
   }
-  if (matchedType && matchedId) {
-    const exists = await matchTargetExists(matchedType, matchedId);
-    if (!exists) return res.status(400).json({ error: "တွဲရန်စာရင်း မတွေ့ပါ" });
-  }
-  const line = await prisma.bankStatementLine.findFirst({
-    where: { id: parsed.data.lineId, reconciliationId: String(req.params.id) },
-  });
-  if (!line) return res.status(404).json({ error: "စာရင်းလိုင်း မတွေ့ပါ" });
-  const updated = await prisma.bankStatementLine.update({
-    where: { id: line.id },
-    data: { matchedType, matchedId },
-  });
-  await auditFromRequest(req, "UPDATE", "bank_reconciliation", String(req.params.id), {
-    lineId: line.id,
+  try {
+    const updated = await prisma.$transaction(async (tx) => {
+      if (matchedType && matchedId) await lockBankMatch(tx, matchedType, matchedId);
+      const line = await tx.bankStatementLine.findFirst({
+        where: { id: parsed.data.lineId, reconciliationId: String(req.params.id) },
+        include: { reconciliation: { select: { moneyAccountId: true } } },
+      });
+      if (!line) throw new RequestError(404, "စာရင်းလိုင်း မတွေ့ပါ");
+      if (matchedType && matchedId) {
+        const target = await findBankMatchTarget(tx, matchedType, matchedId);
+        if (!target) throw new RequestError(400, "တွဲရန်စာရင်း မတွေ့ပါ");
+        const problem = bankMatchProblem(
+          { moneyAccountId: line.reconciliation.moneyAccountId, direction: line.direction, amount: line.amount },
+          target,
+        );
+        if (problem) throw new RequestError(400, problem);
+        const taken = await tx.bankStatementLine.findFirst({
+          where: { matchedType, matchedId, id: { not: line.id } },
+          select: { id: true },
+        });
+        if (taken) throw new RequestError(409, "ဤစာရင်းကို တခြားဘဏ်လိုင်းနှင့် တွဲပြီးသား ဖြစ်သည်");
+      }
+      return tx.bankStatementLine.update({ where: { id: line.id }, data: { matchedType, matchedId } });
+    });
+    await auditFromRequest(req, "UPDATE", "bank_reconciliation", String(req.params.id), {
+    lineId: updated.id,
     matchedType,
     matchedId,
   });
-  return res.json(updated);
+    return res.json(updated);
+  } catch (error) {
+    return sendError(res, error, "မကိုက်ညှိနိုင်ပါ");
+  }
 });
 
-async function matchTargetExists(
-  matchedType: "EXPENSE" | "SALE_PAYMENT" | "PURCHASE_PAYMENT" | "OPENING_STOCK_PAYMENT" | "SALES_RETURN" | "PURCHASE_RETURN",
-  matchedId: string,
-): Promise<boolean> {
-  switch (matchedType) {
-    case "EXPENSE":
-      return Boolean(await prisma.expenseVoucher.findUnique({ where: { id: matchedId }, select: { id: true } }));
-    case "SALE_PAYMENT":
-      return Boolean(await prisma.salePayment.findUnique({ where: { id: matchedId }, select: { id: true } }));
-    case "PURCHASE_PAYMENT":
-      return Boolean(await prisma.purchasePayment.findUnique({ where: { id: matchedId }, select: { id: true } }));
-    case "OPENING_STOCK_PAYMENT":
-      return Boolean(await prisma.openingStockPayment.findUnique({ where: { id: matchedId }, select: { id: true } }));
-    case "SALES_RETURN":
-      return Boolean(await prisma.salesReturn.findUnique({ where: { id: matchedId }, select: { id: true } }));
-    case "PURCHASE_RETURN":
-      return Boolean(await prisma.purchaseReturn.findUnique({ where: { id: matchedId }, select: { id: true } }));
-    default:
-      return false;
-  }
-}
+/** Matched statement lines, so a wrong match can be undone before deleting the record. */
+router.get("/matched-lines", async (_req: Request, res: Response) => {
+  const lines = await prisma.bankStatementLine.findMany({
+    where: { matchedId: { not: null } },
+    orderBy: [{ lineDate: "desc" }, { id: "desc" }],
+    take: 200,
+    include: { reconciliation: { select: { moneyAccount: { select: { name: true } } } } },
+  });
+  return res.json({ lines });
+});
 
 function netOf(rows: Array<{ direction: string; amount: Prisma.Decimal | string }>): Prisma.Decimal {
   return rows.reduce((sum, row) => sum.add(row.direction === "IN" ? money(row.amount) : money(row.amount).neg()), new Prisma.Decimal(0));

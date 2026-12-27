@@ -5,6 +5,7 @@ import { coercedIntegerNumber, integerNumber } from "../lib/zod3Compatibility.js
 import { PAYMENT_LIST_LIMIT_DEFAULT, moneyText, paymentRangeWhere, queryPaymentDatePartyGroups, summarizeAccounts } from "../lib/paymentList.js";
 import { assertWithinOutstanding, outstandingBalance, parsePositivePaymentAmount, sessionMoney } from "../lib/outstanding.js";
 import { lockKey, prisma, runTx, type Db } from "../lib/prisma.js";
+import { assertNotBankMatched } from "../lib/bankMatch.js";
 import { dateOnlySchema, parseDateOnly } from "../lib/dates.js";
 import { RequestError, oneParam } from "../lib/http.js";
 import { parseStockQuantity } from "../lib/stockQuantity.js";
@@ -1337,6 +1338,7 @@ async function purgePurchaseTransaction(
       },
     });
     if (!existing) return null;
+    await assertNotBankMatched(tx, "PURCHASE_PAYMENT", existing.payments.map((payment) => payment.id));
     const itemIds = existing.lines.map((line) => line.itemId);
     for (const line of existing.lines) {
       await restoreLoanFromConvertedLine(tx, { loanLineId: line.loanLineId, quantity: line.quantity, unitId: line.unitId });
@@ -1434,6 +1436,7 @@ router.delete("/payments/:id", async (req: Request, res: Response) => {
     return res.status(404).json({ error: "Not found" });
   }
   await prisma.$transaction(async (tx) => {
+    await assertNotBankMatched(tx, "PURCHASE_PAYMENT", [existing.id]);
     await tx.purchasePayment.delete({ where: { id: existing.id } });
     await removeJournal("PURCHASE_PAYMENT", existing.id, tx);
     await refreshPayableStatus(existing.transactionId, tx);

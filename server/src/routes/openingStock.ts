@@ -10,6 +10,7 @@ import { assertPostableBaseQuantity, assertPostableMoney } from "../lib/postingG
 import { resolveLocationId } from "../lib/inventory.js";
 import { resolveMoneyAccountId } from "../lib/shopSettings.js";
 import { lockKey, prisma } from "../lib/prisma.js";
+import { assertNotBankMatched } from "../lib/bankMatch.js";
 import { removeOpeningLineLedger, syncOpeningLineToLedger } from "../lib/stockLedger.js";
 import { auditFromRequest } from "../lib/auditLog.js";
 import { forbidReadOnlyWrites, requireAuth, requireModule } from "../middleware/auth.js";
@@ -249,6 +250,8 @@ router.delete("/:id", async (req: Request, res: Response) => {
   try {
     await prisma.$transaction(async (tx) => {
       const itemIds = existing.lines.map((line) => line.itemId);
+      const payments = await tx.openingStockPayment.findMany({ where: { voucherId: id }, select: { id: true } });
+      await assertNotBankMatched(tx, "OPENING_STOCK_PAYMENT", payments.map((payment) => payment.id));
       for (const line of existing.lines) await removeOpeningLineLedger(line.id, tx);
       await removeJournal("OPENING_STOCK", id, tx);
       await tx.openingStockVoucher.delete({ where: { id } });
