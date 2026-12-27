@@ -935,6 +935,44 @@ export async function resyncSaleJournalsForItems(db: Db, itemIds: string[]): Pro
   for (const line of lines) await syncSaleJournal(line.transactionId, db, true);
 }
 
+/**
+ * After purchases change FIFO costs: repost only the sale journals whose COGS no longer matches.
+ * Sale totals, dates and customers are not changed by a purchase save.
+ */
+export async function resyncChangedSaleJournalsForItems(db: Db, itemIds: string[]): Promise<void> {
+  const ids = [...new Set(itemIds.filter(Boolean))];
+  if (!ids.length) return;
+  const sales = await db.saleTransaction.findMany({
+    where: { lines: { some: { itemId: { in: ids } } } },
+    select: { id: true, totalAmount: true, lines: { select: { id: true } } },
+  });
+  if (!sales.length) return;
+  const roles = await loadRoleAccounts(db);
+  for (let start = 0; start < sales.length; start += 500) {
+    const chunk = sales.slice(start, start + 500);
+    const costs = await db.inventoryCostAllocation.groupBy({
+      by: ["sourceId"],
+      where: { sourceType: "SALE_LINE", sourceId: { in: chunk.flatMap((sale) => sale.lines.map((line) => line.id)) } },
+      _sum: { cost: true },
+    });
+    const costByLine = new Map(costs.map((row) => [row.sourceId, row._sum.cost ?? ZERO]));
+    const journals = await db.journalEntry.findMany({
+      where: { sourceType: "SALE", sourceId: { in: chunk.map((sale) => sale.id) } },
+      select: { sourceId: true, lines: { where: { accountId: roles.COGS }, select: { debit: true } } },
+    });
+    const posted = new Map(
+      journals.map((entry) => [entry.sourceId, money(entry.lines.reduce((sum, line) => sum.add(line.debit), ZERO))]),
+    );
+    for (const sale of chunk) {
+      const cogs = money(sale.lines.reduce((sum, line) => sum.add(costByLine.get(line.id) ?? ZERO), ZERO));
+      const expected = money(sale.totalAmount).gt(0) || cogs.gt(0);
+      const current = posted.get(sale.id);
+      const matches = current ? expected && current.eq(cogs.gt(0) ? cogs : ZERO) : !expected;
+      if (!matches) await syncSaleInner(sale.id, roles, db, true);
+    }
+  }
+}
+
 export function syncPurchasePayment(id: string, db: Db = prisma): Promise<void> {
   return syncPurchasePaymentInner(id, undefined, db).then(() => undefined);
 }

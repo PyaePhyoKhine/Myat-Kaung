@@ -9,6 +9,8 @@ export async function recalcPurchaseTransactionTotal(
   transactionId: string,
   db: Db = prisma,
   confirmNegativeStock = false,
+  /** false: the caller replays FIFO first, then posts the journal itself. */
+  syncJournal = true,
 ) {
   const tx = await db.purchaseTransaction.findUnique({
     where: { id: transactionId },
@@ -31,7 +33,7 @@ export async function recalcPurchaseTransactionTotal(
     where: { id: transactionId },
     data: { totalAmount: total },
   });
-  await syncPurchaseJournal(transactionId, db, false, confirmNegativeStock);
+  if (syncJournal) await syncPurchaseJournal(transactionId, db, false, confirmNegativeStock);
   return total;
 }
 

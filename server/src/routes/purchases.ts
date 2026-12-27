@@ -25,7 +25,7 @@ import { replayItems } from "../lib/fifo.js";
 import { assertInboundRemoval, lockStockKeys, sendStockError } from "../lib/negativeStock.js";
 import { adjustLoanForConvertedQtyChange, assertLoanLinkedItemLocked, restoreLoanFromConvertedLine } from "../lib/loanSync.js";
 import { loadShopSettings, rememberVoucherDate, resolveMoneyAccountId } from "../lib/shopSettings.js";
-import { resyncSaleJournalsForItems } from "../lib/accounting.js";
+import { resyncChangedSaleJournalsForItems, resyncSaleJournalsForItems } from "../lib/accounting.js";
 import { resolveLocationId } from "../lib/inventory.js";
 import { auditFromRequest } from "../lib/auditLog.js";
 import { applyBookOrder } from "../lib/bookOrder.js";
@@ -1098,7 +1098,9 @@ router.post("/company-invoice-t3", async (req: Request, res: Response) => {
       }
 
       for (const lid of lineIds) await syncPurchaseLineToLedger(lid, tx);
-      await syncPurchaseJournal(transaction.id, tx);
+      const savedItemIds = prepared.map((line) => line.itemId);
+      await replayItems(tx, savedItemIds);
+      await syncPurchaseJournal(transaction.id, tx, true);
       await syncPurchasePaymentsForTransaction(transaction.id, tx);
       await auditFromRequest(
         req,
@@ -1113,8 +1115,7 @@ router.post("/company-invoice-t3", async (req: Request, res: Response) => {
         },
         tx,
       );
-      await replayItems(tx, [...new Set(lineIds.length ? (await tx.purchaseLine.findMany({ where: { id: { in: lineIds } }, select: { itemId: true } })).map((row) => row.itemId) : [])]);
-      await resyncSaleJournalsForItems(tx, [...new Set((await tx.purchaseLine.findMany({ where: { id: { in: lineIds } }, select: { itemId: true } })).map((row) => row.itemId))]);
+      await resyncChangedSaleJournalsForItems(tx, savedItemIds);
       await rememberVoucherDate(getAuth(req).sub, dateKey(date), tx);
       return { transactionId: transaction.id, lineIds };
     });
@@ -1543,6 +1544,8 @@ router.post("/lines", async (req: Request, res: Response) => {
   try {
     const line = await prisma.$transaction(async (tx) => {
       await lockKey(tx, `purchase:${supplierId}:${dateKey(date)}:${sequence}`);
+      // Items whose FIFO must be rebuilt: the new line, plus any lines moved to another location.
+      const replayIds = [itemId];
       let transaction = await tx.purchaseTransaction.findUnique({
         where: {
           supplierId_purchaseDate_sequence: {
@@ -1583,10 +1586,11 @@ router.post("/lines", async (req: Request, res: Response) => {
         if (requestedLocation && previousLocation !== requestedLocation) {
           const existingLines = await tx.purchaseLine.findMany({
             where: { transactionId: transaction.id },
-            select: { id: true },
+            select: { id: true, itemId: true },
           });
           for (const existingLine of existingLines) {
             await syncPurchaseLineToLedger(existingLine.id, tx);
+            replayIds.push(existingLine.itemId);
           }
         }
       }
@@ -1609,11 +1613,12 @@ router.post("/lines", async (req: Request, res: Response) => {
         },
         include: { item: true, unit: true },
       });
-      await recalcPurchaseTransactionTotal(transaction.id, tx);
+      await recalcPurchaseTransactionTotal(transaction.id, tx, false, false);
       await refreshPayableStatus(transaction.id, tx);
       await syncPurchaseLineToLedger(created.id, tx);
-      await replayItems(tx, [itemId]);
-      await resyncSaleJournalsForItems(tx, [itemId]);
+      await replayItems(tx, replayIds);
+      await syncPurchaseJournal(transaction.id, tx, true);
+      await resyncChangedSaleJournalsForItems(tx, replayIds);
       await rememberVoucherDate(getAuth(req).sub, purchaseDate, tx);
       await auditFromRequest(req, "CREATE", "purchase_line", created.id, { transactionId: transaction.id }, tx);
       return created;
