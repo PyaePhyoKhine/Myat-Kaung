@@ -1110,6 +1110,38 @@ export function PurchaseLineGrid({
     const work = liveRows
       .map((row, idx) => ({ row: preparePurchaseRow(row, suppliersRef.current), idx }))
       .filter(({ row }) => row.supplierId || row.supplierText.trim() || row.itemName.trim() || row.quantity.trim() || row.unitPrice.trim());
+    type SavedLine = {
+      id: string;
+      transactionId?: string;
+      quantity?: string | number;
+      unitPrice?: string | number;
+      discountPercent?: string | number;
+    };
+    // New lines are sent together after the loop.
+    const queue: Array<{ r: Row; idx: number; write: ReturnType<typeof saveAllPurchaseWrite> }> = [];
+    const acceptNew = (r: Row, idx: number, savedLine: SavedLine) => {
+        workingRows[idx] = { lineId: savedLine.id, date: r.purchaseDate };
+        if (r.importKey) rememberSavedImportLine(savedLine.id, r.importKey);
+        if (hasSavedRowBelow(liveRows, idx)) {
+          markDirty();
+          const key = liveRows[idx]?.key;
+          if (key) savedLineKeys.current.add(key);
+          kept.push({
+            idx,
+            lineId: savedLine.id,
+            fields: {
+              supplierId: r.supplierId,
+              supplierText: r.supplierText,
+              quantity: String(savedLine.quantity ?? r.quantity),
+              unitPrice: String(savedLine.unitPrice ?? r.unitPrice),
+              discountPercent: String(savedLine.discountPercent ?? r.discountPercent),
+              ...(savedLine.transactionId ? { transactionId: savedLine.transactionId } : {}),
+            },
+          });
+        } else {
+          cleared.push(idx);
+        }
+    };
     for (let n = 0; n < work.length; n += 1) {
       const { row: r, idx } = work[n]!;
       if (stopped) {
@@ -1126,6 +1158,10 @@ export function PurchaseLineGrid({
       }
       try {
         const write = saveAllPurchaseWrite(r, { sequence, locationId });
+        if (write.method === "POST") {
+          queue.push({ r, idx, write });
+          continue;
+        }
         const savedLine = await api<{
           id: string;
           transactionId?: string;
@@ -1150,31 +1186,29 @@ export function PurchaseLineGrid({
           });
           continue;
         }
-        workingRows[idx] = { lineId: savedLine.id, date: r.purchaseDate };
-        if (r.importKey) rememberSavedImportLine(savedLine.id, r.importKey);
-        if (hasSavedRowBelow(liveRows, idx)) {
-          markDirty();
-          const key = liveRows[idx]?.key;
-          if (key) savedLineKeys.current.add(key);
-          kept.push({
-            idx,
-            lineId: savedLine.id,
-            fields: {
-              supplierId: r.supplierId,
-              supplierText: r.supplierText,
-              quantity: String(savedLine.quantity ?? r.quantity),
-              unitPrice: String(savedLine.unitPrice ?? r.unitPrice),
-              discountPercent: String(savedLine.discountPercent ?? r.discountPercent),
-              ...(savedLine.transactionId ? { transactionId: savedLine.transactionId } : {}),
-            },
-          });
-        } else {
-          cleared.push(idx);
-        }
       } catch (e) {
         failed += 1;
         errors.push(`လိုင်း ${idx + 1}: ${e instanceof Error ? e.message : "Save failed"}`);
         stopped = true;
+      }
+    }
+    if (stopped) {
+      pending += queue.length;
+    } else if (queue.length > 0) {
+      try {
+        // One line keeps the single-line endpoint; several commit in one request.
+        const results = queue.length === 1
+          ? [await api<SavedLine>(queue[0]!.write.path, { method: "POST", json: queue[0]!.write.json })]
+          : (await api<{ lines: SavedLine[] }>("/api/purchases/lines/batch", {
+              method: "POST",
+              json: { lines: queue.map((entry) => entry.write.json) },
+              timeoutMs: 180_000,
+            })).lines;
+        saved += results.length;
+        results.forEach((savedLine, i) => acceptNew(queue[i]!.r, queue[i]!.idx, savedLine));
+      } catch (e) {
+        errors.push(`စာကြောင်းအသစ် မသိမ်းရသေးပါ: ${e instanceof Error ? e.message : "Save failed"}`);
+        failed += queue.length;
       }
     }
     if (cleared.length > 0 || patched.length > 0 || kept.length > 0) {

@@ -1086,6 +1086,36 @@ export function SalesLineGrid({
     const work = liveRows
       .map((row, idx) => ({ row, idx }))
       .filter(({ row }) => row.customerId || row.customerText.trim() || row.itemName.trim() || row.quantity.trim() || row.unitPrice.trim());
+    type SavedLine = {
+      id: string;
+      transactionId?: string;
+      quantity?: string | number;
+      unitPrice?: string | number;
+      discountPercent?: string | number;
+    };
+    // New lines are sent together after the loop.
+    const queue: Array<{ r: Row; idx: number; write: ReturnType<typeof saveAllSaleWrite> }> = [];
+    const acceptNew = (r: Row, idx: number, savedLine: SavedLine) => {
+        workingRows[idx] = { lineId: savedLine.id, date: r.saleDate };
+        if (r.importKey) rememberSavedImportLine(savedLine.id, r.importKey);
+        if (hasSavedRowBelow(liveRows, idx)) {
+          markDirty();
+          kept.push({
+            idx,
+            lineId: savedLine.id,
+            fields: {
+              customerId: r.customerId,
+              customerText: r.customerText,
+              quantity: String(savedLine.quantity ?? r.quantity.trim()),
+              unitPrice: String(savedLine.unitPrice ?? r.unitPrice.trim()),
+              discountPercent: String(savedLine.discountPercent ?? r.discountPercent),
+              ...(savedLine.transactionId ? { transactionId: savedLine.transactionId } : {}),
+            },
+          });
+        } else {
+          cleared.push(idx);
+        }
+    };
     for (let n = 0; n < work.length; n += 1) {
       const { row: source, idx } = work[n]!;
       if (stopped) {
@@ -1102,14 +1132,16 @@ export function SalesLineGrid({
         continue;
       }
       try {
-        const quantity = r.quantity.trim();
-        const unitPrice = r.unitPrice.trim();
         if (!r.lineId && savedLineKeys.current.has(r.key)) {
           failed += 1;
           errors.push(`လိုင်း ${idx + 1}: ${SAVED_LINE_POST_BLOCKED}`);
           continue;
         }
         const write = saveAllSaleWrite(r, { sequence, locationId, confirmNegativeStock: confirmStock.current });
+        if (write.method === "POST") {
+          queue.push({ r, idx, write });
+          continue;
+        }
         const savedLine = await api<{
           id: string;
           transactionId?: string;
@@ -1134,25 +1166,6 @@ export function SalesLineGrid({
           });
           continue;
         }
-        workingRows[idx] = { lineId: savedLine.id, date: r.saleDate };
-        if (r.importKey) rememberSavedImportLine(savedLine.id, r.importKey);
-        if (hasSavedRowBelow(liveRows, idx)) {
-          markDirty();
-          kept.push({
-            idx,
-            lineId: savedLine.id,
-            fields: {
-              customerId: r.customerId,
-              customerText: r.customerText,
-              quantity: String(savedLine.quantity ?? quantity),
-              unitPrice: String(savedLine.unitPrice ?? unitPrice),
-              discountPercent: String(savedLine.discountPercent ?? r.discountPercent),
-              ...(savedLine.transactionId ? { transactionId: savedLine.transactionId } : {}),
-            },
-          });
-        } else {
-          cleared.push(idx);
-        }
       } catch (e) {
         if (isNegativeStockWarn(e)) {
           setStockWarn((e.shortages as StockShortage[]) ?? []);
@@ -1162,6 +1175,30 @@ export function SalesLineGrid({
         }
         failed += 1;
         stopped = true;
+      }
+    }
+    if (stopped) {
+      pending += queue.length;
+    } else if (queue.length > 0) {
+      try {
+        // One line keeps the single-line endpoint; several commit in one request.
+        const results = queue.length === 1
+          ? [await api<SavedLine>(queue[0]!.write.path, { method: "POST", json: queue[0]!.write.json })]
+          : (await api<{ lines: SavedLine[] }>("/api/sales/lines/batch", {
+              method: "POST",
+              json: { lines: queue.map((entry) => entry.write.json) },
+              timeoutMs: 180_000,
+            })).lines;
+        saved += results.length;
+        results.forEach((savedLine, i) => acceptNew(queue[i]!.r, queue[i]!.idx, savedLine));
+      } catch (e) {
+        if (isNegativeStockWarn(e)) {
+          setStockWarn((e.shortages as StockShortage[]) ?? []);
+          errors.push(`စာကြောင်းအသစ် မသိမ်းရသေးပါ: ${shortageMessage((e.shortages as StockShortage[]) ?? [])}`);
+        } else {
+          errors.push(`စာကြောင်းအသစ် မသိမ်းရသေးပါ: ${e instanceof Error ? e.message : "Save failed"}`);
+        }
+        failed += queue.length;
       }
     }
     if (cleared.length > 0 || patched.length > 0 || kept.length > 0) {

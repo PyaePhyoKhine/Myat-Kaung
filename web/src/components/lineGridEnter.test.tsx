@@ -2200,15 +2200,20 @@ function installSaveRunFetch(opts?: {
           ...(opts?.patch?.transactionId ? { transactionId: opts.patch.transactionId } : {}),
         };
       } else if (method === "POST") {
-        posted += 1;
-        const json = (body ?? {}) as { quantity?: string; unitPrice?: string; discountPercent?: string };
-        payload = {
-          id: `line-new-${posted}`,
-          transactionId: `tx-new-${posted}`,
-          quantity: json.quantity ?? "1",
-          unitPrice: json.unitPrice ?? "5",
-          discountPercent: json.discountPercent ?? "0",
+        type Posted = { quantity?: string; unitPrice?: string; discountPercent?: string };
+        const save = (json: Posted) => {
+          posted += 1;
+          return {
+            id: `line-new-${posted}`,
+            transactionId: `tx-new-${posted}`,
+            quantity: json.quantity ?? "1",
+            unitPrice: json.unitPrice ?? "5",
+            discountPercent: json.discountPercent ?? "0",
+          };
         };
+        payload = url.endsWith("/lines/batch")
+          ? { lines: (body as { lines: Posted[] }).lines.map(save) }
+          : save((body ?? {}) as Posted);
       }
       return new Response(JSON.stringify(payload), { status: 200, headers: { "Content-Type": "application/json" } });
     }),
@@ -2336,7 +2341,10 @@ test("sales Save-all keeps a new row that has a saved row below and clears a new
     );
     await clickSave();
     await vi.waitFor(() => {
-      expect(calls.filter((call) => call.method === "POST" && call.url === "/api/sales/lines")).toHaveLength(2);
+      expect(calls.filter((call) => call.method === "POST" && call.url === "/api/sales/lines/batch")).toHaveLength(1);
+    });
+    expect(calls.find((call) => call.url === "/api/sales/lines/batch")).toMatchObject({
+      body: { lines: [{ quantity: "1" }, { quantity: "3", unitPrice: "6" }] },
     });
     expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
     expect(gridValue(0, 1, "sgrid")).toBe("Rice");
@@ -2356,7 +2364,7 @@ test("sales Save-all keeps a new row that has a saved row below and clears a new
     await vi.waitFor(() => {
       expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(3);
     });
-    expect(calls.filter((call) => call.method === "POST" && call.url === "/api/sales/lines")).toHaveLength(2);
+    expect(calls.filter((call) => call.method === "POST" && call.url === "/api/sales/lines/batch")).toHaveLength(1);
     expect(calls.filter((call) => call.method === "PATCH").map((call) => call.url)).toEqual([
       "/api/sales/lines/line-1",
       "/api/sales/lines/line-new-1",
@@ -2381,7 +2389,10 @@ test("purchase Save-all keeps a new row that has a saved row below and clears a 
     );
     await clickSave();
     await vi.waitFor(() => {
-      expect(calls.filter((call) => call.method === "POST" && call.url === "/api/purchases/lines")).toHaveLength(2);
+      expect(calls.filter((call) => call.method === "POST" && call.url === "/api/purchases/lines/batch")).toHaveLength(1);
+    });
+    expect(calls.find((call) => call.url === "/api/purchases/lines/batch")).toMatchObject({
+      body: { lines: [{ quantity: "1" }, { quantity: "3", unitPrice: "6" }] },
     });
     expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(1);
     expect(gridValue(0, 1, "pgrid")).toBe("Rice");
@@ -2401,7 +2412,7 @@ test("purchase Save-all keeps a new row that has a saved row below and clears a 
     await vi.waitFor(() => {
       expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(3);
     });
-    expect(calls.filter((call) => call.method === "POST" && call.url === "/api/purchases/lines")).toHaveLength(2);
+    expect(calls.filter((call) => call.method === "POST" && call.url === "/api/purchases/lines/batch")).toHaveLength(1);
     expect(calls.filter((call) => call.method === "PATCH").map((call) => call.url)).toEqual([
       "/api/purchases/lines/line-1",
       "/api/purchases/lines/line-new-1",

@@ -1465,11 +1465,10 @@ const lineSchema = z.object({
   supplierSubtotalDiscountPercent: z.union([z.number(), z.string()]).optional(),
 });
 
-router.post("/lines", async (req: Request, res: Response) => {
-  const parsed = lineSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.flatten() });
-  }
+type LinePurchaseInput = z.infer<typeof lineSchema>;
+
+/** Validates one new line outside the write transaction. */
+async function preparePurchaseLine(req: Request, data: LinePurchaseInput) {
   const {
     supplierId,
     purchaseDate,
@@ -1484,9 +1483,9 @@ router.post("/lines", async (req: Request, res: Response) => {
     locationId: locationIdIn,
     entrySource,
     supplierSubtotalDiscountPercent,
-  } = parsed.data;
+  } = data;
   const assignedLineBuyer = assignOwnBuyer(getAuth(req), "purchases", buyerIdIn);
-  if (!assignedLineBuyer.ok) return res.status(403).json({ error: assignedLineBuyer.error });
+  if (!assignedLineBuyer.ok) throw new RequestError(403, assignedLineBuyer.error);
   const buyerId = assignedLineBuyer.buyerId;
   const date = parseDateOnly(purchaseDate);
   const sequence = seqIn ?? 1;
@@ -1496,54 +1495,40 @@ router.post("/lines", async (req: Request, res: Response) => {
     include: { item: { select: { name: true } } },
   });
   if (!unit) {
-    return res.status(400).json({ error: "Unit does not belong to item" });
+    throw new RequestError(400, "Unit does not belong to item");
   }
 
   let qtyDec: Prisma.Decimal;
-  try {
-    qtyDec = parseStockQuantity(quantity);
-  } catch (error) {
-    if (error instanceof RequestError) return res.status(error.status).json({ error: error.message });
-    throw error;
-  }
+  qtyDec = parseStockQuantity(quantity);
   let priceDec: Prisma.Decimal;
-  try {
-    priceDec = priceIn != null ? parseMoneyDecimal(priceIn, "ဈေးနှုန်း မမှန်ပါ") : unit.purchasePrice;
-  } catch (error) {
-    if (error instanceof RequestError) return res.status(error.status).json({ error: error.message });
-    throw error;
-  }
+  priceDec = priceIn != null ? parseMoneyDecimal(priceIn, "ဈေးနှုန်း မမှန်ပါ") : unit.purchasePrice;
   let discDec = new Prisma.Decimal(0);
-  try {
-    if (discIn != null) discDec = parseDiscountPercentValue(discIn, "လျှော့ဈေး မမှန်ပါ");
-  } catch (error) {
-    if (error instanceof RequestError) return res.status(error.status).json({ error: error.message });
-    throw error;
-  }
+  if (discIn != null) discDec = parseDiscountPercentValue(discIn, "လျှော့ဈေး မမှန်ပါ");
   const lineAmount = computePurchaseLineAmount(qtyDec, priceDec, discDec);
   let headerDisc = new Prisma.Decimal(0);
   if (supplierSubtotalDiscountPercent != null) {
     headerDisc = new Prisma.Decimal(String(supplierSubtotalDiscountPercent));
     if (headerDisc.lt(0) || !headerDisc.lt(100)) {
-      return res.status(400).json({ error: "နှုတ် % ကို 0 မှ 100 မတိုင်ခင် ဖြည့်ပါ။" });
+      throw new RequestError(400, "နှုတ် % ကို 0 မှ 100 မတိုင်ခင် ဖြည့်ပါ။");
     }
   }
-  try {
-    assertPostableBaseQuantity(qtyDec, unit.quantityInBase, unit.item.name);
-    assertPostableMoney(lineAmount, unit.item.name);
-    if (entrySource === ENTRY_SOURCE_COMPANY_INVOICE_T3) {
-      assertPostableMoney(discountedMoney(lineAmount, headerDisc), unit.item.name);
-    }
-  } catch (error) {
-    if (error instanceof RequestError) return res.status(error.status).json({ error: error.message });
-    throw error;
+  assertPostableBaseQuantity(qtyDec, unit.quantityInBase, unit.item.name);
+  assertPostableMoney(lineAmount, unit.item.name);
+  if (entrySource === ENTRY_SOURCE_COMPANY_INVOICE_T3) {
+    assertPostableMoney(discountedMoney(lineAmount, headerDisc), unit.item.name);
   }
 
   const requestedLocation = locationIdIn ? await resolveLocationId(locationIdIn) : null;
   const fallbackLocation = requestedLocation ?? (await resolveLocationId(null));
-  try {
-    const line = await prisma.$transaction(async (tx) => {
-      await lockKey(tx, `purchase:${supplierId}:${dateKey(date)}:${sequence}`);
+  return { data, supplierId, purchaseDate, date, sequence, itemId, unitId, qtyDec, priceDec, discDec, headerDisc, lineAmount, buyerId, entrySource, sortOrder, requestedLocation, fallbackLocation };
+}
+
+type PreparedPurchaseLine = Awaited<ReturnType<typeof preparePurchaseLine>>;
+type PendingPurchase = { itemIds: Set<string>; transactionIds: Set<string> };
+
+/** Writes one line and its stock ledger rows. FIFO and journals wait for finishPurchaseLines. */
+async function insertPurchaseLine(tx: Prisma.TransactionClient, req: Request, line: PreparedPurchaseLine, pending: PendingPurchase) {
+  const { supplierId, purchaseDate, date, sequence, itemId, unitId, qtyDec, priceDec, discDec, headerDisc, lineAmount, buyerId, entrySource, sortOrder, requestedLocation, fallbackLocation } = line;
       // Items whose FIFO must be rebuilt: the new line, plus any lines moved to another location.
       const replayIds = [itemId];
       let transaction = await tx.purchaseTransaction.findUnique({
@@ -1616,14 +1601,66 @@ router.post("/lines", async (req: Request, res: Response) => {
       await recalcPurchaseTransactionTotal(transaction.id, tx, false, false);
       await refreshPayableStatus(transaction.id, tx);
       await syncPurchaseLineToLedger(created.id, tx);
-      await replayItems(tx, replayIds);
-      await syncPurchaseJournal(transaction.id, tx, true);
-      await resyncChangedSaleJournalsForItems(tx, replayIds);
-      await rememberVoucherDate(getAuth(req).sub, purchaseDate, tx);
+      for (const id of replayIds) pending.itemIds.add(id);
+      pending.transactionIds.add(transaction.id);
       await auditFromRequest(req, "CREATE", "purchase_line", created.id, { transactionId: transaction.id }, tx);
+      await rememberVoucherDate(getAuth(req).sub, purchaseDate, tx);
       return created;
+}
+
+/** Rebuilds FIFO once per item, then posts each touched voucher once. */
+async function finishPurchaseLines(tx: Prisma.TransactionClient, pending: PendingPurchase) {
+  const itemIds = [...pending.itemIds];
+  await replayItems(tx, itemIds);
+  for (const id of pending.transactionIds) await syncPurchaseJournal(id, tx, true);
+  await resyncChangedSaleJournalsForItems(tx, itemIds);
+}
+
+router.post("/lines", async (req: Request, res: Response) => {
+  const parsed = lineSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.flatten() });
+  }
+  try {
+    const line = await preparePurchaseLine(req, parsed.data);
+    const created = await prisma.$transaction(async (tx) => {
+      await lockKey(tx, `purchase:${line.supplierId}:${dateKey(line.date)}:${line.sequence}`);
+      const pending: PendingPurchase = { itemIds: new Set(), transactionIds: new Set() };
+      const row = await insertPurchaseLine(tx, req, line, pending);
+      await finishPurchaseLines(tx, pending);
+      return row;
     });
-    return res.status(201).json(line);
+    return res.status(201).json(created);
+  } catch (e) {
+    if (e instanceof RequestError) return res.status(e.status).json({ error: e.message });
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      return res.status(409).json({ error: "ဒီရက်စွဲမှာ တစ်ခြားအဝယ်ရှိပြီးသားပါ။ Sequence ပြောင်းပါ။" });
+    }
+    console.error(e);
+    return res.status(500).json({ error: "Failed" });
+  }
+});
+
+const lineBatchSchema = z.object({ lines: z.array(lineSchema).min(1).max(500) });
+
+/** Grid Save: all new lines commit together, or none do. */
+router.post("/lines/batch", async (req: Request, res: Response) => {
+  const parsed = lineBatchSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.flatten() });
+  }
+  try {
+    const lines: PreparedPurchaseLine[] = [];
+    for (const data of parsed.data.lines) lines.push(await preparePurchaseLine(req, data));
+    const created = await prisma.$transaction(async (tx) => {
+      for (const key of [...new Set(lines.map((line) => `purchase:${line.supplierId}:${dateKey(line.date)}:${line.sequence}`))].sort()) await lockKey(tx, key);
+      const pending: PendingPurchase = { itemIds: new Set(), transactionIds: new Set() };
+      const rows = [];
+      for (const line of lines) rows.push(await insertPurchaseLine(tx, req, line, pending));
+      await finishPurchaseLines(tx, pending);
+      return rows;
+    }, { timeout: 150_000, maxWait: 10_000 });
+    return res.status(201).json({ lines: created });
   } catch (e) {
     if (e instanceof RequestError) return res.status(e.status).json({ error: e.message });
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {

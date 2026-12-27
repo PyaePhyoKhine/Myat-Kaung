@@ -830,11 +830,10 @@ const lineSchema = z.object({
   confirmNegativeStock: z.boolean().optional(),
 });
 
-router.post("/lines", async (req: Request, res: Response) => {
-  const parsed = lineSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.flatten() });
-  }
+type LineSaleInput = z.infer<typeof lineSchema>;
+
+/** Validates one new line outside the write transaction. */
+async function prepareSaleLine(req: Request, data: LineSaleInput) {
   const {
     customerId,
     saleDate,
@@ -849,9 +848,9 @@ router.post("/lines", async (req: Request, res: Response) => {
     locationId: locationIdIn,
     entrySource,
     saleSubtotalDiscountPercent,
-  } = parsed.data;
+  } = data;
   const assignedBuyer = assignOwnBuyer(getAuth(req), "sales", buyerIdIn);
-  if (!assignedBuyer.ok) return res.status(403).json({ error: assignedBuyer.error });
+  if (!assignedBuyer.ok) throw new RequestError(403, assignedBuyer.error);
   const buyerId = assignedBuyer.buyerId;
   const date = parseDateOnly(saleDate);
   const sequence = seqIn ?? 1;
@@ -861,53 +860,33 @@ router.post("/lines", async (req: Request, res: Response) => {
     include: { item: { select: { name: true } } },
   });
   if (!unit) {
-    return res.status(400).json({ error: "Unit does not belong to item" });
+    throw new RequestError(400, "Unit does not belong to item");
   }
 
   const saleP = Number(unit.salePrice);
   let qtyDec: Prisma.Decimal;
-  try {
-    qtyDec = parseStockQuantity(quantity);
-  } catch (error) {
-    if (error instanceof RequestError) return res.status(error.status).json({ error: error.message });
-    throw error;
-  }
+  qtyDec = parseStockQuantity(quantity);
   let priceDec: Prisma.Decimal;
-  try {
-    priceDec =
-      priceIn != null
-        ? parseMoneyDecimal(priceIn, "ဈေးနှုန်း မမှန်ပါ")
-        : saleP > 0
-          ? unit.salePrice
-          : unit.purchasePrice;
-  } catch (error) {
-    if (error instanceof RequestError) return res.status(error.status).json({ error: error.message });
-    throw error;
-  }
+  priceDec =
+    priceIn != null
+      ? parseMoneyDecimal(priceIn, "ဈေးနှုန်း မမှန်ပါ")
+      : saleP > 0
+        ? unit.salePrice
+        : unit.purchasePrice;
   let discDec = new Prisma.Decimal(0);
-  try {
-    if (discIn != null) discDec = parseDiscountPercentValue(discIn, "လျှော့ဈေး မမှန်ပါ");
-  } catch (error) {
-    if (error instanceof RequestError) return res.status(error.status).json({ error: error.message });
-    throw error;
-  }
+  if (discIn != null) discDec = parseDiscountPercentValue(discIn, "လျှော့ဈေး မမှန်ပါ");
   let headerDisc = new Prisma.Decimal(0);
   if (saleSubtotalDiscountPercent != null) {
     headerDisc = new Prisma.Decimal(String(saleSubtotalDiscountPercent));
     if (headerDisc.lt(0) || !headerDisc.lt(100)) {
-      return res.status(400).json({ error: "နှုတ် % ကို 0 မှ 100 မတိုင်ခင် ဖြည့်ပါ။" });
+      throw new RequestError(400, "နှုတ် % ကို 0 မှ 100 မတိုင်ခင် ဖြည့်ပါ။");
     }
   }
   const lineAmount = computeSaleLineAmount(qtyDec, priceDec, discDec);
-  try {
-    assertPostableBaseQuantity(qtyDec, unit.quantityInBase, unit.item.name);
-    assertPostableMoney(lineAmount, unit.item.name);
-    if (entrySource === ENTRY_SOURCE_CUSTOMER_INVOICE_T1) {
-      assertPostableMoney(discountedMoney(lineAmount, headerDisc), unit.item.name);
-    }
-  } catch (error) {
-    if (error instanceof RequestError) return res.status(error.status).json({ error: error.message });
-    throw error;
+  assertPostableBaseQuantity(qtyDec, unit.quantityInBase, unit.item.name);
+  assertPostableMoney(lineAmount, unit.item.name);
+  if (entrySource === ENTRY_SOURCE_CUSTOMER_INVOICE_T1) {
+    assertPostableMoney(discountedMoney(lineAmount, headerDisc), unit.item.name);
   }
 
   const requestedLocation = locationIdIn ? await resolveLocationId(locationIdIn) : null;
@@ -918,30 +897,15 @@ router.post("/lines", async (req: Request, res: Response) => {
         select: { locationId: true },
       });
   const fallbackLocation = requestedLocation ?? existingForStock?.locationId ?? (await resolveLocationId(null));
-  try {
-    await assertOutboundStock({
-      itemId,
-      unitId,
-      quantity: qtyDec,
-      locationId: fallbackLocation,
-      confirmNegativeStock: parsed.data.confirmNegativeStock,
-    });
-  } catch (error) {
-    if (sendStockError(res, error)) return;
-    throw error;
-  }
-  try {
-    const line = await prisma.$transaction(async (tx) => {
-      await lockKey(tx, `sale:${customerId}:${dateKey(date)}:${sequence}`);
-      await lockStockKeys(tx, [{ itemId, locationId: fallbackLocation }]);
-      await assertOutboundStock({
-        db: tx,
-        itemId,
-        unitId,
-        quantity: qtyDec,
-        locationId: fallbackLocation,
-        confirmNegativeStock: parsed.data.confirmNegativeStock,
-      });
+  return { data, customerId, saleDate, date, sequence, itemId, unitId, qtyDec, priceDec, discDec, headerDisc, lineAmount, buyerId, entrySource, sortOrder, requestedLocation, fallbackLocation };
+}
+
+type PreparedSaleLine = Awaited<ReturnType<typeof prepareSaleLine>>;
+type PendingSale = { itemIds: Set<string>; transactionIds: Set<string>; confirmNegative: boolean };
+
+/** Writes one line and its stock ledger rows. FIFO and journals wait for finishSaleLines. */
+async function insertSaleLine(tx: Prisma.TransactionClient, req: Request, line: PreparedSaleLine, pending: PendingSale) {
+  const { data, customerId, saleDate, date, sequence, itemId, unitId, qtyDec, priceDec, discDec, headerDisc, lineAmount, buyerId, entrySource, sortOrder, requestedLocation, fallbackLocation } = line;
       // Items whose FIFO must be rebuilt: the new line, plus any lines moved to another location.
       const replayIds = [itemId];
       let transaction = await tx.saleTransaction.findUnique({
@@ -1006,17 +970,98 @@ router.post("/lines", async (req: Request, res: Response) => {
         },
         include: { item: true, unit: true },
       });
-      const confirmNegative = Boolean(parsed.data.confirmNegativeStock);
-      await recalcSaleTransactionTotal(transaction.id, tx, confirmNegative, false);
+      const confirmNegative = Boolean(data.confirmNegativeStock);
+      await recalcSaleTransactionTotal(transaction.id, tx, Boolean(data.confirmNegativeStock), false);
       await refreshReceivableStatus(transaction.id, tx);
       await syncSaleLineToLedger(created.id, tx);
-      await replayItems(tx, replayIds, confirmNegative);
-      await syncSaleJournal(transaction.id, tx, true, confirmNegative);
+      for (const id of replayIds) pending.itemIds.add(id);
+      pending.transactionIds.add(transaction.id);
+      if (data.confirmNegativeStock) pending.confirmNegative = true;
       await auditFromRequest(req, "CREATE", "sale_line", created.id, { transactionId: transaction.id }, tx);
       await rememberVoucherDate(getAuth(req).sub, saleDate, tx);
       return created;
+}
+
+/** Rebuilds FIFO once per item, then posts each touched voucher once. */
+async function finishSaleLines(tx: Prisma.TransactionClient, pending: PendingSale) {
+  const itemIds = [...pending.itemIds];
+  await replayItems(tx, itemIds, pending.confirmNegative);
+  for (const id of pending.transactionIds) await syncSaleJournal(id, tx, true, pending.confirmNegative);
+}
+
+router.post("/lines", async (req: Request, res: Response) => {
+  const parsed = lineSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.flatten() });
+  }
+  try {
+    const line = await prepareSaleLine(req, parsed.data);
+    await assertOutboundStock({
+      itemId: line.itemId,
+      unitId: line.unitId,
+      quantity: line.qtyDec,
+      locationId: line.fallbackLocation,
+      confirmNegativeStock: line.data.confirmNegativeStock,
     });
-    return res.status(201).json(line);
+    const created = await prisma.$transaction(async (tx) => {
+      await lockKey(tx, `sale:${line.customerId}:${dateKey(line.date)}:${line.sequence}`);
+      await lockStockKeys(tx, [{ itemId: line.itemId, locationId: line.fallbackLocation }]);
+      await assertOutboundStock({
+        db: tx,
+        itemId: line.itemId,
+        unitId: line.unitId,
+        quantity: line.qtyDec,
+        locationId: line.fallbackLocation,
+        confirmNegativeStock: line.data.confirmNegativeStock,
+      });
+      const pending: PendingSale = { itemIds: new Set(), transactionIds: new Set(), confirmNegative: false };
+      const row = await insertSaleLine(tx, req, line, pending);
+      await finishSaleLines(tx, pending);
+      return row;
+    });
+    return res.status(201).json(created);
+  } catch (e) {
+    if (sendStockError(res, e)) return;
+    if (e instanceof RequestError) return res.status(e.status).json({ error: e.message });
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      return res.status(409).json({ error: "ဒီရက်စွဲမှာ တစ်ခြားအရောင်းရှိပြီးသားပါ။ Sequence ပြောင်းပါ။" });
+    }
+    console.error(e);
+    return res.status(500).json({ error: "Failed" });
+  }
+});
+
+const lineBatchSchema = z.object({ lines: z.array(lineSchema).min(1).max(500) });
+
+/** Grid Save: all new lines commit together, or none do. */
+router.post("/lines/batch", async (req: Request, res: Response) => {
+  const parsed = lineBatchSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.flatten() });
+  }
+  try {
+    const lines: PreparedSaleLine[] = [];
+    for (const data of parsed.data.lines) lines.push(await prepareSaleLine(req, data));
+    const created = await prisma.$transaction(async (tx) => {
+      for (const key of [...new Set(lines.map((line) => `sale:${line.customerId}:${dateKey(line.date)}:${line.sequence}`))].sort()) await lockKey(tx, key);
+      await lockStockKeys(tx, lines.map((line) => ({ itemId: line.itemId, locationId: line.fallbackLocation })));
+      // Check the summed quantity per warehouse before writing anything.
+      for (const locationId of new Set(lines.map((line) => line.fallbackLocation))) {
+        const here = lines.filter((line) => line.fallbackLocation === locationId);
+        await assertOutboundStockLines({
+          db: tx,
+          locationId,
+          confirmNegativeStock: here.every((line) => line.data.confirmNegativeStock),
+          lines: here.map((line) => ({ itemId: line.itemId, unitId: line.unitId, quantity: line.qtyDec })),
+        });
+      }
+      const pending: PendingSale = { itemIds: new Set(), transactionIds: new Set(), confirmNegative: false };
+      const rows = [];
+      for (const line of lines) rows.push(await insertSaleLine(tx, req, line, pending));
+      await finishSaleLines(tx, pending);
+      return rows;
+    }, { timeout: 150_000, maxWait: 10_000 });
+    return res.status(201).json({ lines: created });
   } catch (e) {
     if (sendStockError(res, e)) return;
     if (e instanceof RequestError) return res.status(e.status).json({ error: e.message });
