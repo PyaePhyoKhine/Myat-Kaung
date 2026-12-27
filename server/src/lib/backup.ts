@@ -7,6 +7,9 @@ import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
 
+/** True while a restore runs. The API refuses other requests during that time. */
+export const restoreState = { running: false };
+
 /** server/ root (works from src/lib and dist/lib). Not process.cwd(). */
 const serverRoot = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -195,7 +198,7 @@ function connectionEnv(databaseUrl: string): NodeJS.ProcessEnv {
   };
 }
 
-export async function enforceBackupRetention(directory = backupDirectory): Promise<void> {
+export async function enforceBackupRetention(directory = backupDirectory, keep?: string): Promise<void> {
   const limit = backupKeepLimit();
   let names: string[] = [];
   try {
@@ -206,9 +209,11 @@ export async function enforceBackupRetention(directory = backupDirectory): Promi
   const backupFiles = names.filter((name) => /^backup_\d{8}T\d{6}Z\.dump$/.test(name)).sort();
   const prerestoreFiles = names.filter((name) => /^prerestore_\d{8}T\d{6}Z\.dump$/.test(name)).sort();
   for (const group of [backupFiles, prerestoreFiles]) {
-    while (group.length > limit) {
-      const oldest = group.shift();
-      if (!oldest) break;
+    let excess = group.length - limit;
+    for (const oldest of group) {
+      if (excess <= 0) break;
+      if (oldest === keep) continue;
+      excess -= 1;
       await unlink(path.join(directory, oldest)).catch(() => undefined);
     }
   }
@@ -216,7 +221,8 @@ export async function enforceBackupRetention(directory = backupDirectory): Promi
 
 export async function createBackup(
   databaseUrl: string,
-  options?: { prefix?: "backup" | "prerestore" },
+  /** keep: a file that retention must not delete (the one about to be restored). */
+  options?: { prefix?: "backup" | "prerestore"; keep?: string },
 ): Promise<{ file: string; createdAt: string }> {
   const prefix = options?.prefix ?? "backup";
   const dump = await findPgTool("pg_dump");
@@ -238,7 +244,7 @@ export async function createBackup(
     await writeManifest({ ...(await readManifest()), lastError: message });
     throw new Error(message);
   }
-  await enforceBackupRetention();
+  await enforceBackupRetention(backupDirectory, options?.keep);
   if (prefix === "backup") {
     await writeManifest({ lastBackupAt: new Date().toISOString(), lastFile: file, lastError: null });
   }
@@ -264,33 +270,44 @@ export async function restoreBackup(databaseUrl: string, fileName: string): Prom
   if (!safe) throw new Error("Backup ဖိုင်အမည် မမှန်ပါ။");
   if (!restore) throw new Error("ဒီစက်မှာ pg_restore မရှိပါ။");
   const target = path.join(backupDirectory, safe);
+  // Fails on a missing or unreadable dump before anything else happens.
+  await databaseNameFromCustomDump(target);
+  if (restoreState.running) throw new Error("Restore တစ်ခု လုပ်နေဆဲ ဖြစ်ပါသည်။");
 
-  // Safety dump of the current DB before destructive restore.
-  await createBackup(databaseUrl, { prefix: "prerestore" });
-
-  const { prisma } = await import("./prisma.js");
-  await prisma.$disconnect();
+  restoreState.running = true;
   try {
-    const result = await execFileAsync(
-      restore,
-      ["--clean", "--if-exists", "--dbname", connectionEnv(databaseUrl).PGDATABASE ?? "", target],
-      {
-        windowsHide: true,
-        env: connectionEnv(databaseUrl),
-        encoding: "utf8",
-        maxBuffer: 32 * 1024 * 1024,
-      },
-    );
-    logRestoreStderr(result.stderr);
-  } catch (error) {
-    const err = error as { stderr?: string };
-    logRestoreStderr(err.stderr);
+    // Safety dump of the current DB before destructive restore.
+    await createBackup(databaseUrl, { prefix: "prerestore", keep: safe });
+
+    const { prisma } = await import("./prisma.js");
+    await prisma.$disconnect();
     try {
-      await prisma.$connect();
-    } catch (reconnectError) {
-      console.error("prisma reconnect after failed restore", reconnectError);
+      const env = connectionEnv(databaseUrl);
+      const result = await execFileAsync(
+        restore,
+        // --single-transaction: the whole restore commits, or the database stays as it was.
+        ["--clean", "--if-exists", "--single-transaction", "--dbname", env.PGDATABASE ?? "", target],
+        {
+          windowsHide: true,
+          // Give up, and roll back, if another connection holds a lock for a minute.
+          env: { ...env, PGOPTIONS: `${env.PGOPTIONS ?? ""} -c lock_timeout=60000`.trim() },
+          encoding: "utf8",
+          maxBuffer: 32 * 1024 * 1024,
+        },
+      );
+      logRestoreStderr(result.stderr);
+    } catch (error) {
+      const err = error as { stderr?: string };
+      logRestoreStderr(err.stderr);
+      try {
+        await prisma.$connect();
+      } catch (reconnectError) {
+        console.error("prisma reconnect after failed restore", reconnectError);
+      }
+      throw new Error("pg_restore မအောင်ပါ။ database ကို မပြောင်းလဲဘဲ ထားခဲ့ပါသည်။");
     }
-    throw new Error("pg_restore မအောင်ပါ။");
+    await prisma.$connect();
+  } finally {
+    restoreState.running = false;
   }
-  await prisma.$connect();
 }

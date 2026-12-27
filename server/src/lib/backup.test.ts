@@ -70,6 +70,13 @@ test("backup retention deletes oldest backup_ and prerestore_ separately", async
     assert.equal(left.has("prerestore_20260101T000002Z.dump"), true);
     assert.equal(left.has("prerestore_20260101T000003Z.dump"), true);
     assert.equal(left.has("manifest.json"), true);
+
+    // The file being restored survives even when it is the oldest one.
+    process.env.BACKUP_KEEP = "1";
+    await enforceBackupRetention(dir, "prerestore_20260101T000002Z.dump");
+    const kept = new Set(await readdir(dir));
+    assert.equal(kept.has("prerestore_20260101T000002Z.dump"), true);
+    assert.equal(kept.has("prerestore_20260101T000003Z.dump"), false);
   } finally {
     if (prior === undefined) delete process.env.BACKUP_KEEP;
     else process.env.BACKUP_KEEP = prior;

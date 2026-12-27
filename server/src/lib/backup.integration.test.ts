@@ -37,12 +37,19 @@ test(
       file = created.file;
       assert.equal(await databaseNameFromCustomDump(path.join(backupDirectory, file)), "myat_kaung_test");
       await prisma.shopSetting.update({ where: { id: "shop" }, data: { overdueAfterDays: 99 } });
+      // A table the dump does not know about makes pg_restore fail part-way through.
+      await prisma.$executeRawUnsafe("CREATE TABLE restore_blocker (supplier_id text REFERENCES suppliers(id))");
+      await assert.rejects(restoreBackup(url, file), /pg_restore/);
+      const unchanged = await prisma.shopSetting.findUnique({ where: { id: "shop" } });
+      assert.equal(unchanged?.overdueAfterDays, 99, "a failed restore must leave the database as it was");
+      await prisma.$executeRawUnsafe("DROP TABLE restore_blocker");
       await restoreBackup(url, file);
       const row = await prisma.shopSetting.findUnique({ where: { id: "shop" } });
       assert.equal(row?.overdueAfterDays, 7);
       const prerestoreAfter = (await readdir(backupDirectory)).filter((name) => name.startsWith("prerestore_"));
       assert.ok(prerestoreAfter.some((name) => !prerestoreBefore.has(name)), "restore should create a prerestore_ dump first");
     } finally {
+      await prisma.$executeRawUnsafe("DROP TABLE IF EXISTS restore_blocker");
       if (priorSetting) {
         await prisma.shopSetting.update({
           where: { id: "shop" },

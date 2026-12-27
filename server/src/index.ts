@@ -25,6 +25,7 @@ import loanRoutes from "./routes/loans.js";
 import { ensureInventoryLocations } from "./lib/inventory.js";
 import { accountingSync } from "./lib/accounting.js";
 import { globalErrorHandler } from "./lib/http.js";
+import { restoreState } from "./lib/backup.js";
 import { RequestError } from "./lib/http.js";
 
 process.on("unhandledRejection", (reason) => {
@@ -90,6 +91,11 @@ app.use((req, res, next) => {
       ? "စာရင်းဂျာနယ် ညှိမရပါ။ ဆာဗာ log နှင့် /ready ကို စစ်ပါ။"
       : "စာရင်းဂျာနယ် ညှိနေပါသည်။ ခဏနေမှ ပြန်ဝင်ပါ။";
   return res.status(503).json({ error, accountingSync });
+});
+
+app.use((req, res, next) => {
+  if (!restoreState.running || !req.path.startsWith("/api")) return next();
+  return res.status(503).json({ error: "Database restore လုပ်နေပါသည်။ ခဏနေမှ ပြန်လုပ်ပါ။" });
 });
 
 app.use("/api/auth", authRoutes);

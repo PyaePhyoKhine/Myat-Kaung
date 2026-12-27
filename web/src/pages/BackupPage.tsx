@@ -128,6 +128,9 @@ function openManual() {
   if (panel instanceof HTMLDetailsElement) panel.open = true;
 }
 
+/** Dumping or restoring a large database takes longer than a normal request. */
+const LONG_TIMEOUT_MS = 15 * 60 * 1000;
+
 export function BackupPage() {
   const { logout } = useAuth();
   const confirm = useConfirm();
@@ -161,7 +164,7 @@ export function BackupPage() {
     setBusy(true);
     setError(null);
     try {
-      await api("/api/backup", { method: "POST", json: { confirm: true } });
+      await api("/api/backup", { method: "POST", json: { confirm: true }, timeoutMs: LONG_TIMEOUT_MS });
       setNotice("Backup ပြီးပါပြီ။");
       await load();
     } catch (err) {
@@ -189,7 +192,11 @@ export function BackupPage() {
     setBusy(true);
     setError(null);
     try {
-      await api("/api/backup/restore", { method: "POST", json: { confirm: "RESTORE", file } });
+      await api("/api/backup/restore", {
+        method: "POST",
+        json: { confirm: "RESTORE", file },
+        timeoutMs: LONG_TIMEOUT_MS,
+      });
       setNotice("Restore ပြီးပါပြီ။ ပြန်ဝင်ရောက်ပါ။");
       logout();
     } catch (err) {
