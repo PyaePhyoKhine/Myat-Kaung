@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AUTH_LOGOUT_EVENT, api, getToken, setToken } from "../api";
+import { AUTH_LOGOUT_EVENT, ApiError, api, getToken, setToken } from "../api";
 import { defaultPermissions, type UserPermissions } from "./access";
 import { normalizeRole, type AppRole } from "./roles";
 
@@ -31,6 +31,8 @@ type AuthState = {
 
 const AuthContext = createContext<AuthState | null>(null);
 
+const RETRY_MS = 5_000;
+
 function asUser(user: User): User {
   const role = normalizeRole(user.role);
   return {
@@ -44,6 +46,8 @@ function asUser(user: User): User {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  /** A token exists but the server could not be asked who it belongs to. */
+  const [unreachable, setUnreachable] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!getToken()) {
@@ -54,9 +58,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const r = await api<{ user: User }>("/api/auth/me");
       setUser(asUser(r.user));
-    } catch {
-      setToken(null);
-      setUser(null);
+      setUnreachable(false);
+    } catch (error) {
+      // Only the server saying "no" ends the session. A network or server error keeps the token.
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+        setToken(null);
+        setUser(null);
+        setUnreachable(false);
+      } else {
+        setUnreachable(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -66,10 +77,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
+  // Try again while the sign-in check is still waiting for the server.
+  const waiting = unreachable && !user;
+  useEffect(() => {
+    if (!waiting) return;
+    const retry = () => void refresh();
+    const timer = window.setInterval(retry, RETRY_MS);
+    window.addEventListener("online", retry);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("online", retry);
+    };
+  }, [waiting, refresh]);
+
   useEffect(() => {
     const onLogout = () => {
       setToken(null);
       setUser(null);
+      setUnreachable(false);
       setLoading(false);
     };
     window.addEventListener(AUTH_LOGOUT_EVENT, onLogout);
@@ -100,6 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     setToken(null);
     setUser(null);
+    setUnreachable(false);
   }, []);
 
   const value = useMemo(
@@ -108,7 +134,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={value}>
+      {waiting ? (
+        <div className="main" role="alert">
+          <p>ဆာဗာနှင့် ချိတ်ဆက်မရသေးပါ။ အလိုလို ထပ်ကြိုးစားနေပါတယ်…</p>
+          <button type="button" onClick={() => void refresh()}>
+            ပြန်ကြိုးစားမယ်
+          </button>{" "}
+          <button type="button" onClick={logout}>
+            ထွက်မယ်
+          </button>
+        </div>
+      ) : (
+        children
+      )}
+    </AuthContext.Provider>
   );
 }
 
