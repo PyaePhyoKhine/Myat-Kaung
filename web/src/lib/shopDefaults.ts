@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { todayYangon } from "./format";
 
@@ -54,4 +54,36 @@ export function useShopDefaults() {
     };
   }, []);
   return { defaults, ready };
+}
+
+/**
+ * Date field of a new entry. It starts from the shop's date setting (today or last used)
+ * unless the field was already set. reset() starts the next entry from the setting again.
+ */
+export function useEntryDate() {
+  const [date, setValue] = useState(() => todayYangon());
+  const touched = useRef(false);
+
+  const applyDefault = useCallback(() => {
+    void loadShopDefaults()
+      .then((row) => {
+        if (!touched.current) setValue(row.suggestedDate);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(applyDefault, [applyDefault]);
+
+  const setDate = useCallback((next: string) => {
+    touched.current = true;
+    setValue(next);
+  }, []);
+
+  const reset = useCallback(() => {
+    touched.current = false;
+    setValue(todayYangon());
+    applyDefault();
+  }, [applyDefault]);
+
+  return [date, setDate, reset] as const;
 }

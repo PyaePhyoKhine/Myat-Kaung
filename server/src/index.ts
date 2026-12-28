@@ -26,6 +26,7 @@ import { ensureInventoryLocations } from "./lib/inventory.js";
 import { accountingSync } from "./lib/accounting.js";
 import { globalErrorHandler } from "./lib/http.js";
 import { restoreState } from "./lib/backup.js";
+import { rememberEntryDate } from "./lib/rememberDate.js";
 import { RequestError } from "./lib/http.js";
 
 process.on("unhandledRejection", (reason) => {
@@ -97,6 +98,8 @@ app.use((req, res, next) => {
   if (!restoreState.running || !req.path.startsWith("/api")) return next();
   return res.status(503).json({ error: "Database restore လုပ်နေပါသည်။ ခဏနေမှ ပြန်လုပ်ပါ။" });
 });
+
+app.use(rememberEntryDate);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);

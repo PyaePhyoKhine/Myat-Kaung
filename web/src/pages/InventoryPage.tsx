@@ -22,9 +22,10 @@ import {
   useSubTab,
 } from "../components/ui";
 import { compareDecimal } from "../lib/decimalText";
-import { fmtDate, fmtQty, todayYangon } from "../lib/format";
+import { fmtDate, fmtQty } from "../lib/format";
 import { unitChoiceLabel } from "../lib/labels";
 import { uid } from "../lib/uid";
+import { useEntryDate } from "../lib/shopDefaults";
 
 type OverviewRow = {
   itemId: string;
@@ -95,7 +96,7 @@ export function InventoryPage() {
   const [transfers, setTransfers] = useState<Transfer[]>([]);
   const [query, setQuery] = useState("");
   const [stockOnly, setStockOnly] = useState(true);
-  const [transferDate, setTransferDate] = useState(() => todayYangon());
+  const [transferDate, setTransferDate] = useEntryDate();
   const [fromId, setFromId] = useState("");
   const [toId, setToId] = useState("");
   const [note, setNote] = useState("");

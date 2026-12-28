@@ -25,6 +25,7 @@ import {
 import { fmtDate, fmtMoney, moneyTone, todayYangon } from "../lib/format";
 import { moneyAccountKindLabel } from "../lib/labels";
 import { pickDefaultMoneyAccountId } from "../lib/useMoneyAccounts";
+import { useEntryDate } from "../lib/shopDefaults";
 
 type MoneyAccount = {
   id: string;
@@ -243,7 +244,7 @@ export function CashPage() {
   const [editingAccount, setEditingAccount] = useState<MoneyAccount | null>(null);
   const [editName, setEditName] = useState("");
   const [editKind, setEditKind] = useState<"CASH" | "BANK">("CASH");
-  const [expenseDate, setExpenseDate] = useState(todayYangon);
+  const [expenseDate, setExpenseDate] = useEntryDate();
   const [accountId, setAccountId] = useState("");
   const [moneyAccountId, setMoneyAccountId] = useState("");
   const [amount, setAmount] = useState("");

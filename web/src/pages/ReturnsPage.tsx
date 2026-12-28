@@ -6,10 +6,10 @@ import { useAuth } from "../auth/AuthContext";
 import { canEditModule, canViewModule } from "../auth/access";
 import { isAdminRole } from "../auth/roles";
 import { compareDecimal, convertQtyByBase } from "../lib/decimalText";
-import { todayYangon } from "../lib/format";
 import { outstandingAmount } from "../lib/payStatus";
 import { invoiceReturnAmounts } from "../lib/returnAmount";
 import { pickDefaultMoneyAccountId } from "../lib/useMoneyAccounts";
+import { useEntryDate } from "../lib/shopDefaults";
 
 type Kind = "sales" | "purchases";
 type ListRow = {
@@ -90,8 +90,8 @@ export function ReturnsPage() {
   const [unitChoice, setUnitChoice] = useState<Record<string, string>>({});
   const [items, setItems] = useState<Item[]>([]);
   const [history, setHistory] = useState<ReturnHistory[]>([]);
-  const [returnDate, setReturnDate] = useState(() => todayYangon());
-  const [refundDate, setRefundDate] = useState(() => todayYangon());
+  const [returnDate, setReturnDate] = useEntryDate();
+  const [refundDate, setRefundDate] = useEntryDate();
   const [reason, setReason] = useState("");
   const [refundAmount, setRefundAmount] = useState("0");
   const [confirmedCosts, setConfirmedCosts] = useState<Record<string, string>>({});

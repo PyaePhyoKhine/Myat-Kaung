@@ -24,6 +24,7 @@ import {
 } from "../components/ui";
 import { compareDecimal } from "../lib/decimalText";
 import { fmtDate, fmtDateTime, fmtQty, monthStartYangon, todayYangon } from "../lib/format";
+import { useEntryDate } from "../lib/shopDefaults";
 
 type BalanceRow = {
   itemId: string;
@@ -115,7 +116,7 @@ export function StockPage() {
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [adjItemId, setAdjItemId] = useState("");
   const [adjUnitId, setAdjUnitId] = useState("");
-  const [adjDate, setAdjDate] = useState(() => todayYangon());
+  const [adjDate, setAdjDate] = useEntryDate();
   const [adjType, setAdjType] = useState<AdjustmentType>("LOSS");
   const [adjUnitCost, setAdjUnitCost] = useState("");
   const [adjCostConfirmed, setAdjCostConfirmed] = useState(false);

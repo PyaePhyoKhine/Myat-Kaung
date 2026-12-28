@@ -7,6 +7,7 @@ import { Badge, Button, DataTable, EmptyState, InlineAlert, Num, Panel, ReportSh
 import { ACCOUNT_TYPES, SOURCE_LABELS, cents } from "../../lib/accounting";
 import { fmtDate, fmtMoney, monthStartYangon, todayYangon } from "../../lib/format";
 import { uid } from "../../lib/uid";
+import { useEntryDate } from "../../lib/shopDefaults";
 
 type Account = { id: string; code: string; name: string; type: string; active: boolean };
 type Draft = { key: string; accountId: string; debit: string; credit: string; memo: string };
@@ -46,7 +47,7 @@ export function JournalPage() {
   const [rows, setRows] = useState<Journal[]>([]);
   const [from, setFrom] = useState(() => monthStartYangon());
   const [to, setTo] = useState(() => todayYangon());
-  const [entryDate, setEntryDate] = useState(() => todayYangon());
+  const [entryDate, setEntryDate, resetEntryDate] = useEntryDate();
   const [memo, setMemo] = useState("");
   const [lines, setLines] = useState<Draft[]>([blankLine(), blankLine()]);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -90,7 +91,7 @@ export function JournalPage() {
 
   function resetForm() {
     setEditingId(null);
-    setEntryDate(todayYangon());
+    resetEntryDate();
     setMemo("");
     setLines([blankLine(), blankLine()]);
   }

@@ -20,7 +20,8 @@ import {
   type BadgeTone,
 } from "../components/ui";
 import { formatCents, lineAmountCents, lineAmountNumber, sumLineAmountNumbers } from "../lib/decimalText";
-import { fmtDate, fmtMoney, todayYangon } from "../lib/format";
+import { fmtDate, fmtMoney } from "../lib/format";
+import { useEntryDate } from "../lib/shopDefaults";
 
 type Unit = { id: string; label: string };
 type Item = { id: string; name: string; units: Unit[] };
@@ -97,14 +98,14 @@ export function OpeningStockPage() {
   const [supplierId, setSupplierId] = useState("");
   const [payableAmount, setPayableAmount] = useState("");
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
-  const [voucherDate, setVoucherDate] = useState(() => todayYangon());
+  const [voucherDate, setVoucherDate, resetVoucherDate] = useEntryDate();
   const [locationId, setLocationId] = useState("");
   const [note, setNote] = useState("");
   const [lines, setLines] = useState<LineDraft[]>([blankLine()]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [payId, setPayId] = useState<string | null>(null);
-  const [payDate, setPayDate] = useState(() => todayYangon());
+  const [payDate, setPayDate, resetPayDate] = useEntryDate();
   const [payAmount, setPayAmount] = useState("");
   const [payError, setPayError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
@@ -201,7 +202,7 @@ export function OpeningStockPage() {
   function openPay(id: string) {
     setPayError(null);
     setPayAmount("");
-    setPayDate(todayYangon());
+    resetPayDate();
     setPayId(id);
   }
 
@@ -279,7 +280,7 @@ export function OpeningStockPage() {
     setEditingId(null);
     snap.current = null;
     if (!previous) {
-      setVoucherDate(todayYangon());
+      resetVoucherDate();
       setNote("");
       setSupplierId("");
       setPayableAmount("");

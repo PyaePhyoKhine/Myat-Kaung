@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Button, InlineAlert } from "./ui";
-import { todayYangon } from "../lib/format";
+import { useEntryDate } from "../lib/shopDefaults";
 import { moneyAccountKindLabel } from "../lib/labels";
 import { pickDefaultMoneyAccountId, useMoneyAccounts } from "../lib/useMoneyAccounts";
 
@@ -67,7 +67,13 @@ export function PaymentForm({
   const amountLabelId = useId();
   const amountErrorId = useId();
   const { accounts } = useMoneyAccounts();
-  const [payDate, setPayDate] = useState(() => defaultDate || todayYangon());
+  const [entryDate, setEntryDate] = useEntryDate();
+  const [pickedDate, setPickedDate] = useState(defaultDate ?? "");
+  const payDate = pickedDate || entryDate;
+  const setPayDate = (next: string) => {
+    setPickedDate(next);
+    setEntryDate(next);
+  };
   const [amount, setAmount] = useState(() =>
     remainingCents == null ? "" : String(capCents(remaining, remainingCents) / 100),
   );

@@ -22,7 +22,7 @@ const STOCK_OPTIONS: { value: NegativeStockMode; label: string; hint: string }[]
 
 const DATE_OPTIONS: { value: DefaultDateMode; label: string }[] = [
   { value: "TODAY", label: "ယနေ့ရက်" },
-  { value: "LAST_USED", label: "နောက်ဆုံးသိမ်းခဲ့သော ဘောက်ချာရက်" },
+  { value: "LAST_USED", label: "နောက်ဆုံးသိမ်းခဲ့သော စာရင်းရက်" },
 ];
 
 const SETTLE_OPTIONS: { value: DefaultSettlement; label: string }[] = [
@@ -206,7 +206,7 @@ export function SettingsPage() {
             ))}
           </Panel>
           <Panel title="ရက်စွဲ ပုံသေ">
-            <p className="mk-note">အရောင်းစာအုပ်၊ အဝယ်စာအုပ်နှင့် ဘောက်ချာအသစ်တွင် ဤရက်ကို အရင်ပြသည်။ ရက်ကို ခေါင်းစဉ်တွင် ထင်ရှားစွာ ပြထားသည်။</p>
+            <p className="mk-note">စာရင်းအသစ်ထည့်ရာတွင် (အရောင်း၊ အဝယ်၊ ချေး၊ ပြန်အမ်း၊ ငွေပေး/ငွေလက်ခံ၊ အသုံးစရိတ်၊ ကုန်လွှဲ၊ ကုန်စာရင်းညှိ၊ အဖွင့်ကုန်၊ ဂျာနယ်) ဤရက်ကို အရင်ပြသည်။ အစီရင်ခံစာနှင့် စာရင်းရှာဖွေရာ ရက်များကို မသက်ရောက်ပါ။</p>
             {DATE_OPTIONS.map((option) => (
               <label key={option.value} className="mk-switch">
                 <input

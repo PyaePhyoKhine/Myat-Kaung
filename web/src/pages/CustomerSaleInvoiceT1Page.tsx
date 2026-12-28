@@ -19,7 +19,7 @@ import { ITEMS_MASTER_LABEL, unitChoiceLabel } from "../lib/labels";
 import { focusMarkedCell, handleLineWrapTab } from "../lib/lineTab";
 import { nextGridCell } from "../lib/bookGrid/keys";
 import { todayYangon } from "../lib/format";
-import { useShopDefaults } from "../lib/shopDefaults";
+import { useEntryDate, useShopDefaults } from "../lib/shopDefaults";
 import { isNegativeStockWarn, shortageMessage, type StockShortage } from "../lib/negativeStockUi";
 import { SettlementFields, type Settlement } from "../components/voucher/SettlementFields";
 import { ConfirmDialog } from "../components/ui";
@@ -106,7 +106,7 @@ function CustomerSaleInvoiceT1Form({ onCancelled }: { onCancelled: () => void })
   const loadedLocationId = useRef("");
   const importFresh = useRef(false);
   const templateSequence = useRef<number | null>(null);
-  const [paymentDate, setPaymentDate] = useState(() => todayYangon());
+  const [paymentDate, setPaymentDate, resetPaymentDate] = useEntryDate();
   const [paymentAmount, setPaymentAmount] = useState("");
   const [cashDownPercent, setCashDownPercent] = useState("30");
   const [saleSubtotalDiscountPercent, setSaleSubtotalDiscountPercent] = useState("0");
@@ -1061,7 +1061,7 @@ function CustomerSaleInvoiceT1Form({ onCancelled }: { onCancelled: () => void })
           setSavedBuyer(null);
           setLocationId(defaultId);
           setSaleDate(defaults.suggestedDate || todayYangon());
-          setPaymentDate(todayYangon());
+          resetPaymentDate();
           setPaymentAmount("");
           setCashDownPercent("30");
           setSaleSubtotalDiscountPercent("0");

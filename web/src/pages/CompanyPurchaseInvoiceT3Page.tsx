@@ -19,7 +19,7 @@ import { ITEMS_MASTER_LABEL, unitChoiceLabel } from "../lib/labels";
 import { focusMarkedCell, handleLineWrapTab } from "../lib/lineTab";
 import { nextGridCell } from "../lib/bookGrid/keys";
 import { todayYangon } from "../lib/format";
-import { useShopDefaults } from "../lib/shopDefaults";
+import { useEntryDate, useShopDefaults } from "../lib/shopDefaults";
 import { SettlementFields, type Settlement } from "../components/voucher/SettlementFields";
 import { ConfirmDialog } from "../components/ui";
 
@@ -121,7 +121,7 @@ function CompanyPurchaseInvoiceT3Form({ onCancelled }: { onCancelled: () => void
   const loadedLocationId = useRef("");
   const importFresh = useRef(false);
   const templateSequence = useRef<number | null>(null);
-  const [paymentDate, setPaymentDate] = useState(() => todayYangon());
+  const [paymentDate, setPaymentDate, resetPaymentDate] = useEntryDate();
   const [paymentAmount, setPaymentAmount] = useState("");
   const [cashDownPercent, setCashDownPercent] = useState("30");
   /** Supplier % off sum of line amounts (before AP); payable = line subtotal × (1 − pct/100). */
@@ -1276,7 +1276,7 @@ function CompanyPurchaseInvoiceT3Form({ onCancelled }: { onCancelled: () => void
           setSavedBuyer(null);
           setLocationId(defaultId);
           setPurchaseDate(defaults.suggestedDate || todayYangon());
-          setPaymentDate(todayYangon());
+          resetPaymentDate();
           setPaymentAmount("");
           setCashDownPercent("30");
           setSupplierSubtotalDiscountPercent("0");

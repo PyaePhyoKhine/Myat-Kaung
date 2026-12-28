@@ -474,7 +474,6 @@ function SettleParty({ kind, partyId }: { kind: Kind; partyId: string }) {
       kind={kind === "receivable" ? "receipt" : "payment"}
       remaining={payingRemain / 100}
       remainingCents={payingRemain}
-      defaultDate={todayYangon()}
       preview={(draft) => {
         const enteredCents = draft.cents;
         const afterCents = payingRemain - (Number.isFinite(enteredCents) ? enteredCents : 0);
