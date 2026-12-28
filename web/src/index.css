@@ -2367,3 +2367,35 @@ table.line-grid td.voucher-price-td .voucher-price > input {
 .password-input__toggle { position: absolute; right: 0.3rem; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; padding: 0.25rem; border: 0; background: transparent; color: #475569; cursor: pointer; }
 .password-input__toggle:hover { color: #0f172a; }
 
+
+/* Print: paper cannot scroll, so no box may clip or draw a scrollbar.
+   Stays last so it wins over the screen and narrow-width rules above. */
+@media print {
+  html,
+  body,
+  #root,
+  .layout,
+  .layout__maincol,
+  .main,
+  .desk,
+  .book-entry,
+  .mk-voucher,
+  .sale-voucher,
+  .sales-grid-wrap,
+  .mk-table-wrap {
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+  }
+
+  * {
+    scrollbar-width: none !important;
+  }
+
+  ::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
+}
