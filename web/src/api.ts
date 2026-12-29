@@ -57,6 +57,47 @@ export function formatApiErrorMessage(error: unknown): string {
   return "တောင်းဆိုမှု မအောင်ပါ";
 }
 
+/*
+ * A POST that got no answer may still have been saved. Its key is kept, so sending
+ * the same request again reuses it and the server does not save it twice.
+ */
+const PENDING_KEY = "myat_kaung_pending_posts";
+const PENDING_TTL_MS = 60 * 60 * 1000;
+const inFlight = new Set<string>();
+
+type Pending = Record<string, { key: string; at: number }>;
+
+function readPending(): Pending {
+  try {
+    const all = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? "{}") as Pending;
+    return Object.fromEntries(Object.entries(all).filter(([, v]) => Date.now() - v.at < PENDING_TTL_MS));
+  } catch {
+    return {};
+  }
+}
+
+function writePending(all: Pending) {
+  try {
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify(all));
+  } catch {
+    /* storage full or blocked: the request still goes out */
+  }
+}
+
+function signatureOf(text: string): string {
+  let a = 5381;
+  let b = 52711;
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    a = ((a * 33) ^ code) >>> 0;
+    b = ((b * 31) ^ code) >>> 0;
+  }
+  return `${text.length}.${a}.${b}`;
+}
+
+/** crypto.randomUUID is missing on plain http (shop LAN), so build the key by hand. */
+const newKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
 export async function api<T>(
   path: string,
   init?: RequestInit & { json?: unknown; timeoutMs?: number },
@@ -69,6 +110,29 @@ export async function api<T>(
   }
   const token = getToken();
   if (token) headers["Authorization"] = `Bearer ${token}`;
+  const body = init?.json !== undefined ? JSON.stringify(init.json) : init?.body;
+
+  // signature is set only for the request that owns the stored key.
+  let signature: string | null = null;
+  if (init?.method?.toUpperCase() === "POST" && !path.startsWith("/api/auth") && typeof body === "string") {
+    const candidate = signatureOf(`${path}\n${body}`);
+    let key = newKey();
+    if (!inFlight.has(candidate)) {
+      const pending = readPending();
+      key = pending[candidate]?.key ?? key;
+      writePending({ ...pending, [candidate]: { key, at: Date.now() } });
+      inFlight.add(candidate);
+      signature = candidate;
+    }
+    headers["Idempotency-Key"] = key;
+  }
+  /** The server answered, so the next identical request is a new entry. */
+  const settle = (status: number) => {
+    if (!signature || status >= 500) return;
+    const pending = readPending();
+    delete pending[signature];
+    writePending(pending);
+  };
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), init?.timeoutMs ?? REQUEST_TIMEOUT_MS);
@@ -80,24 +144,33 @@ export async function api<T>(
   }
 
   let res: Response;
+  let text = "";
   try {
     res = await fetch(path, {
       ...init,
       headers,
       signal: controller.signal,
-      body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body,
+      body,
     });
+    clearTimeout(timeout);
+    if (res.status !== 204) text = await res.text();
+    settle(res.status);
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
-      throw new ApiError("ဆာဗာ ပြန်မဖြေပါ", 0);
+      throw new ApiError(
+        signature
+          ? "ဆာဗာ ပြန်မဖြေပါ။ စာရင်း ဝင်သွားနိုင်ပါသည်။ ဘာမှမပြင်ဘဲ ထပ်နှိပ်ပါက နှစ်ထပ်မဝင်ပါ။"
+          : "ဆာဗာ ပြန်မဖြေပါ",
+        0,
+      );
     }
     throw error;
   } finally {
     clearTimeout(timeout);
+    if (signature) inFlight.delete(signature);
   }
 
   if (res.status === 204) return undefined as T;
-  const text = await res.text();
   let data: { error?: unknown; code?: string; shortages?: unknown } | null = null;
   if (text) {
     try {

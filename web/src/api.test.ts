@@ -57,3 +57,20 @@ test("zod flatten fieldErrors become one Myanmar line", () => {
   expect(message).toContain("quantity");
   expect(message.includes("{")).toBe(false);
 });
+
+test("a POST with no answer is resent with the same key, and the next entry gets a new one", async () => {
+  const ok = () => new Response("{}", { status: 201 });
+  vi.mocked(fetch)
+    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    .mockResolvedValueOnce(ok())
+    .mockResolvedValueOnce(ok());
+  const send = () => api("/api/cash/expenses", { method: "POST", json: { amount: "5" } });
+  await expect(send()).rejects.toThrow("Failed to fetch");
+  await send();
+  await send();
+  const keys = vi
+    .mocked(fetch)
+    .mock.calls.map(([, init]) => (init?.headers as Record<string, string>)["Idempotency-Key"]);
+  expect(keys[1]).toBe(keys[0]);
+  expect(keys[2]).not.toBe(keys[1]);
+});
