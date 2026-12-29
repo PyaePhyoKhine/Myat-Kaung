@@ -337,7 +337,7 @@ router.post("/reconciliations", async (req: Request, res: Response) => {
 router.post("/reconciliations/:id/match", async (req: Request, res: Response) => {
   const parsed = z.object({
     lineId: z.string().min(1),
-    matchedType: z.enum(["EXPENSE", "SALE_PAYMENT", "PURCHASE_PAYMENT", "OPENING_STOCK_PAYMENT", "SALES_RETURN", "PURCHASE_RETURN"]).nullable(),
+    matchedType: z.enum(["EXPENSE", "SALE_PAYMENT", "PURCHASE_PAYMENT", "OPENING_STOCK_PAYMENT", "SALES_RETURN", "PURCHASE_RETURN", "JOURNAL"]).nullable(),
     matchedId: z.string().nullable(),
   }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "တွဲရန်အချက်အလက် မပြည့်ပါ" });
@@ -354,7 +354,7 @@ router.post("/reconciliations/:id/match", async (req: Request, res: Response) =>
       });
       if (!line) throw new RequestError(404, "စာရင်းလိုင်း မတွေ့ပါ");
       if (matchedType && matchedId) {
-        const target = await findBankMatchTarget(tx, matchedType, matchedId);
+        const target = await findBankMatchTarget(tx, matchedType, matchedId, line.reconciliation.moneyAccountId);
         if (!target) throw new RequestError(400, "တွဲရန်စာရင်း မတွေ့ပါ");
         const problem = bankMatchProblem(
           { moneyAccountId: line.reconciliation.moneyAccountId, direction: line.direction, amount: line.amount },
@@ -362,7 +362,13 @@ router.post("/reconciliations/:id/match", async (req: Request, res: Response) =>
         );
         if (problem) throw new RequestError(400, problem);
         const taken = await tx.bankStatementLine.findFirst({
-          where: { matchedType, matchedId, id: { not: line.id } },
+          // A transfer journal is matched once in each of its two money accounts.
+          where: {
+            matchedType,
+            matchedId,
+            id: { not: line.id },
+            ...(matchedType === "JOURNAL" ? { reconciliation: { moneyAccountId: line.reconciliation.moneyAccountId } } : {}),
+          },
           select: { id: true },
         });
         if (taken) throw new RequestError(409, "ဤစာရင်းကို တခြားဘဏ်လိုင်းနှင့် တွဲပြီးသား ဖြစ်သည်");
@@ -395,8 +401,8 @@ function netOf(rows: Array<{ direction: string; amount: Prisma.Decimal | string 
   return rows.reduce((sum, row) => sum.add(row.direction === "IN" ? money(row.amount) : money(row.amount).neg()), new Prisma.Decimal(0));
 }
 
-async function bookLines(moneyAccountId: string, _accountId: string, from: Date, to: Date) {
-  const [expenses, salePayments, purchasePayments, openingPayments, salesReturns, purchaseReturns] = await Promise.all([
+async function bookLines(moneyAccountId: string, accountId: string, from: Date, to: Date) {
+  const [expenses, salePayments, purchasePayments, openingPayments, salesReturns, purchaseReturns, journals] = await Promise.all([
     prisma.expenseVoucher.findMany({ where: { moneyAccountId, expenseDate: { gte: from, lte: to } } }),
     prisma.salePayment.findMany({
       where: {
@@ -430,6 +436,10 @@ async function bookLines(moneyAccountId: string, _accountId: string, from: Date,
         moneyAccountId,
       },
     }),
+    prisma.journalEntry.findMany({
+      where: { sourceType: "MANUAL", entryDate: { gte: from, lte: to }, lines: { some: { accountId } } },
+      include: { lines: { where: { accountId } } },
+    }),
   ]);
   return [
     ...expenses.map((row) => ({ id: row.id, type: "EXPENSE", direction: "OUT", date: row.expenseDate, amount: row.amount, description: row.note || "အသုံးစရိတ်", reference: row.reference })),
@@ -438,6 +448,11 @@ async function bookLines(moneyAccountId: string, _accountId: string, from: Date,
     ...openingPayments.map((row) => ({ id: row.id, type: "OPENING_STOCK_PAYMENT", direction: "OUT", date: row.paymentDate, amount: row.amount, description: "အဖွင့်ပေးရန်ရှင်း", reference: row.note })),
     ...salesReturns.map((row) => ({ id: row.id, type: "SALES_RETURN", direction: "OUT", date: row.returnDate, amount: row.refundAmount, description: "အရောင်းပြန်ငွေ", reference: row.reason })),
     ...purchaseReturns.map((row) => ({ id: row.id, type: "PURCHASE_RETURN", direction: "IN", date: row.returnDate, amount: row.refundAmount, description: "အဝယ်ပြန်ငွေ", reference: row.reason })),
+    ...journals.flatMap((entry) => {
+      const net = entry.lines.reduce((sum, line) => sum.add(line.debit).sub(line.credit), new Prisma.Decimal(0));
+      if (net.eq(0)) return [];
+      return [{ id: entry.id, type: "JOURNAL", direction: net.gt(0) ? "IN" : "OUT", date: entry.entryDate, amount: net.abs(), description: entry.memo, reference: `JV ${entry.number}` }];
+    }),
   ];
 }
 

@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { replayAllItems, replayItems, saleLineCost } from "./fifo.js";
 import { parseDateOnly } from "./dates.js";
 import { lockKey, prisma, type Db } from "./prisma.js";
+import { assertNotBankMatched } from "./bankMatch.js";
 
 export class AccountingError extends Error {
   status: number;
@@ -1629,12 +1630,15 @@ export async function updateManualJournal(
   await assertActiveAccounts(lines);
   const entryDate = parseDateOnly(input.entryDate);
   const sourceId = existing.sourceId;
-  await replaceJournal(prisma, {
-    sourceType: "MANUAL",
-    sourceId,
-    entryDate,
-    memo: clip(memo),
-    lines,
+  await prisma.$transaction(async (tx) => {
+    await assertNotBankMatched(tx, "JOURNAL", [id]);
+    await replaceJournal(tx, {
+      sourceType: "MANUAL",
+      sourceId,
+      entryDate,
+      memo: clip(memo),
+      lines,
+    });
   });
   const updated = await prisma.journalEntry.findUnique({ where: { id }, include: journalInclude });
   if (!updated) throw new AccountingError(500, "ဂျာနယ် မသိမ်းနိုင်ပါ");
@@ -1648,6 +1652,7 @@ export async function deleteManualJournal(id: string) {
     throw new AccountingError(400, "အလိုအလျောက် တင်ထားသော ဂျာနယ်ကို ဖျက်လို့ မရပါ");
   }
   await prisma.$transaction(async (tx) => {
+    await assertNotBankMatched(tx, "JOURNAL", [id]);
     await lockKey(tx, "journal-number");
     await tx.journalEntry.delete({ where: { id } });
   });

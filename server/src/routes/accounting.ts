@@ -22,7 +22,7 @@ import {
 import { auditFromRequest } from "../lib/auditLog.js";
 import { safeBackupFileName, verifyBackupForSync } from "../lib/backup.js";
 import { dateOnlySchema } from "../lib/dates.js";
-import { unwrapCause } from "../lib/http.js";
+import { unwrapCause, RequestError } from "../lib/http.js";
 import { connectedDatabaseUrl } from "../lib/prisma.js";
 import { claimSyncConfirmation, issueSyncConfirmation } from "../lib/syncConfirmation.js";
 import { getAuth, forbidReadOnlyWrites, requireAdmin, requireAuth } from "../middleware/auth.js";
@@ -63,6 +63,7 @@ function accountingError(error: unknown): AccountingError | null {
 }
 
 function sendError(res: Response, error: unknown) {
+  if (error instanceof RequestError) return res.status(error.status).json({ error: error.message });
   const unwrapped = unwrapCause(error);
   if (unwrapped) return res.status(unwrapped.status).json({ error: unwrapped.message });
   console.error(error);

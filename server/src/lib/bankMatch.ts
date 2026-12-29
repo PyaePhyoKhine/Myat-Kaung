@@ -8,7 +8,8 @@ export type BankMatchType =
   | "PURCHASE_PAYMENT"
   | "OPENING_STOCK_PAYMENT"
   | "SALES_RETURN"
-  | "PURCHASE_RETURN";
+  | "PURCHASE_RETURN"
+  | "JOURNAL";
 
 export type BankMatchTarget = { moneyAccountId: string | null; direction: "IN" | "OUT"; amount: Prisma.Decimal };
 
@@ -17,7 +18,13 @@ export async function lockBankMatch(db: Db, type: BankMatchType, id: string): Pr
   await lockKey(db, `bank-match:${type}:${id}`);
 }
 
-export async function findBankMatchTarget(db: Db, type: BankMatchType, id: string): Promise<BankMatchTarget | null> {
+export async function findBankMatchTarget(
+  db: Db,
+  type: BankMatchType,
+  id: string,
+  /** The account being reconciled. A journal can touch two money accounts. */
+  moneyAccountId?: string,
+): Promise<BankMatchTarget | null> {
   const where = { id };
   const of = (direction: "IN" | "OUT", row: { moneyAccountId: string | null } | null, amount?: Prisma.Decimal) =>
     row && amount ? { moneyAccountId: row.moneyAccountId, direction, amount } : null;
@@ -46,6 +53,17 @@ export async function findBankMatchTarget(db: Db, type: BankMatchType, id: strin
       const row = await db.purchaseReturn.findUnique({ where });
       return of("IN", row, row?.refundAmount);
     }
+    case "JOURNAL": {
+      const account = await db.moneyAccount.findUnique({ where: { id: moneyAccountId ?? "" } });
+      if (!account) return null;
+      const entry = await db.journalEntry.findFirst({
+        where: { id, sourceType: "MANUAL" },
+        include: { lines: { where: { accountId: account.accountId } } },
+      });
+      const net = entry?.lines.reduce((sum, line) => sum.add(line.debit).sub(line.credit), new Prisma.Decimal(0));
+      if (!net || net.eq(0)) return null;
+      return { moneyAccountId: account.id, direction: net.gt(0) ? "IN" : "OUT", amount: net.abs() };
+    }
   }
 }
 
@@ -69,6 +87,6 @@ export async function assertNotBankMatched(db: Db, type: BankMatchType, ids: str
     select: { id: true },
   });
   if (matched) {
-    throw new RequestError(409, "ဘဏ်စာရင်းနှင့် တွဲထား၍ မဖျက်နိုင်ပါ။ ငွေသား/ဘဏ် စာမျက်နှာတွင် အတွဲကို အရင်ဖြုတ်ပါ။");
+    throw new RequestError(409, "ဘဏ်စာရင်းနှင့် တွဲထား၍ ဖျက်/ပြင်၍ မရပါ။ ငွေသား/ဘဏ် စာမျက်နှာတွင် အတွဲကို အရင်ဖြုတ်ပါ။");
   }
 }
