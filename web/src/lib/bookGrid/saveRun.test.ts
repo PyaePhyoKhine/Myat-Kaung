@@ -59,7 +59,7 @@ test("applySaveResults replaces a cleared index with freshRow", () => {
   ];
   const made: Row[] = [];
   const next = applySaveResults(prev, { patched: [], kept: [], cleared: [1] }, () => {
-    const row = { id: "fresh" };
+    const row: Row = { id: "fresh" };
     made.push(row);
     return row;
   });

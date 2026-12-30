@@ -13,6 +13,7 @@ import {
   loginRateKey,
   recordLoginFailure,
 } from "../lib/loginRateLimit.js";
+import { deviceIdFrom, issueDeviceToken } from "../lib/deviceToken.js";
 import { normalizeRole, requireAuth, type AuthPayload } from "../middleware/auth.js";
 import type { Request, Response } from "express";
 
@@ -30,6 +31,7 @@ const registerSchema = z.object({
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
+  deviceToken: z.string().max(200).optional(),
 });
 
 const profileSelect = {
@@ -114,9 +116,10 @@ router.post("/login", async (req: Request, res: Response) => {
   }
   const email = parsed.data.email.trim().toLowerCase();
   const { password } = parsed.data;
-  const ipKey = loginRateKey(email, clientIp(req));
-  const emailKey = loginEmailKey(email);
-  if (loginBlocked(ipKey) || loginBlocked(emailKey)) {
+  // A browser that signed in before is counted alone; everyone else shares the email and IP limits.
+  const deviceId = deviceIdFrom(email, parsed.data.deviceToken);
+  const rateKeys = deviceId ? [`device:${deviceId}`] : [loginRateKey(email, clientIp(req)), loginEmailKey(email)];
+  if (rateKeys.some((key) => loginBlocked(key))) {
     return res.status(429).json({ error: "ဝင်ရောက်မှု အကြိမ်များနေပါသည်။ ခဏနေမှ ပြန်စမ်းပါ။" });
   }
   const user = await prisma.user.findFirst({
@@ -126,8 +129,7 @@ router.post("/login", async (req: Request, res: Response) => {
   const hash = user?.passwordHash ?? DUMMY_PASSWORD_HASH;
   const passwordOk = await bcrypt.compare(password, hash);
   if (!user || !passwordOk) {
-    recordLoginFailure(ipKey);
-    recordLoginFailure(emailKey);
+    for (const key of rateKeys) recordLoginFailure(key);
     return res.status(401).json({ error: "Invalid email or password" });
   }
   if (accountDisabled(user.permissions)) {
@@ -136,11 +138,10 @@ router.post("/login", async (req: Request, res: Response) => {
   if (!normalizeRole(user.role)) {
     return res.status(403).json({ error: "အကောင့် အခန်းကဏ္ဍ မမှန်ပါ" });
   }
-  clearLoginFailures(ipKey);
-  clearLoginFailures(emailKey);
+  for (const key of rateKeys) clearLoginFailures(key);
   const profile = publicUser(user);
   const token = signToken(user.id, user.email, profile.role, user.tokenVersion);
-  return res.json({ user: profile, token });
+  return res.json({ deviceToken: deviceId ? parsed.data.deviceToken : issueDeviceToken(email), user: profile, token });
 });
 
 router.get("/me", requireAuth, async (req: Request, res: Response) => {

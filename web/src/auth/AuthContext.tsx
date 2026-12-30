@@ -33,6 +33,17 @@ const AuthContext = createContext<AuthState | null>(null);
 
 const RETRY_MS = 5_000;
 
+/* Per email, and kept after logout: the server uses it so strangers cannot lock this browser out. */
+const DEVICE_KEY = "myat_kaung_devices";
+
+function deviceTokens(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(DEVICE_KEY) ?? "{}") as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
 function asUser(user: User): User {
   const role = normalizeRole(user.role);
   return {
@@ -102,10 +113,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
-    const r = await api<{ user: User; token: string }>("/api/auth/login", {
+    const account = email.trim().toLowerCase();
+    const r = await api<{ user: User; token: string; deviceToken?: string }>("/api/auth/login", {
       method: "POST",
-      json: { email, password },
+      json: { email, password, deviceToken: deviceTokens()[account] },
     });
+    if (r.deviceToken) {
+      try {
+        localStorage.setItem(DEVICE_KEY, JSON.stringify({ ...deviceTokens(), [account]: r.deviceToken }));
+      } catch {
+        /* storage blocked: the login itself still works */
+      }
+    }
     setToken(r.token);
     setUser(asUser(r.user));
   }, []);

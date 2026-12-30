@@ -12,7 +12,9 @@ test("a catalog sale price replaces the current price", () => {
 
 test("no catalog sale price rescales the current price", () => {
   expect(salePriceOnUnitChange("10.00", piece, carton)).toBe("480.00");
-  expect(salePriceOnUnitChange("70", pack, { salePrice: "0.00", purchasePrice: "500", quantityInBase: "48" })).toBe("560.00");
+  // Named first: the catalog unit also carries a purchase price that must be ignored.
+  const noSalePrice = { salePrice: "0.00", purchasePrice: "500", quantityInBase: "48" };
+  expect(salePriceOnUnitChange("70", pack, noSalePrice)).toBe("560.00");
 });
 
 test("no sale price and no rescale -> empty", () => {
@@ -26,7 +28,8 @@ test("purchase price is never used", () => {
   expect(salePriceOnUnitChange("12", piece, pack)).not.toBe(pack.purchasePrice);
   expect(salePriceOnUnitChange("10.00", piece, carton)).not.toBe(carton.purchasePrice);
   expect(salePriceOnUnitChange("10.00", piece, dust)).not.toBe(dust.purchasePrice);
-  expect(salePriceOnUnitChange("", undefined, { salePrice: "0", purchasePrice: "99", quantityInBase: "1" })).toBe("");
+  const onlyPurchase = { salePrice: "0", purchasePrice: "99", quantityInBase: "1" };
+  expect(salePriceOnUnitChange("", undefined, onlyPurchase)).toBe("");
 });
 
 test("catalog sale price wins even when the customer has a last price", () => {

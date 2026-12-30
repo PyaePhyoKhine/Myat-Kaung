@@ -72,14 +72,14 @@ test("isLastSavedLine is true for one saved row and false when the transaction h
 });
 
 test("rowsAfterDelete removes one row, purges a transaction, and keeps the other rows", () => {
-  const single = rowsAfterDelete(rows, rows[1]!, 1, false, () => ({ id: "fresh" }));
+  const single = rowsAfterDelete(rows, rows[1]!, 1, false, (): Row => ({ id: "fresh" }));
   expect(single.map((row) => row.id)).toEqual(["a", "c"]);
   expect(single[0]).toBe(rows[0]);
   expect(single[1]).toBe(rows[2]);
   expect(rows.map((row) => row.id)).toEqual(["a", "b", "c"]);
 
   let made = 0;
-  const purged = rowsAfterDelete(rows, rows[0]!, 2, true, () => {
+  const purged = rowsAfterDelete(rows, rows[0]!, 2, true, (): Row => {
     made += 1;
     return { id: "fresh" };
   });
@@ -89,9 +89,9 @@ test("rowsAfterDelete removes one row, purges a transaction, and keeps the other
 });
 
 test("rowsAfterDelete returns one fresh row when the last row is removed", () => {
-  const fresh = { id: "fresh" };
+  const fresh: Row = { id: "fresh" };
   let made = 0;
-  const next = rowsAfterDelete([rows[0]!], rows[0]!, 0, false, () => {
+  const next = rowsAfterDelete([rows[0]!], rows[0]!, 0, false, (): Row => {
     made += 1;
     return fresh;
   });
@@ -100,7 +100,7 @@ test("rowsAfterDelete returns one fresh row when the last row is removed", () =>
   expect(made).toBe(1);
 
   made = 0;
-  const purged = rowsAfterDelete([rows[0]!, rows[1]!], rows[0]!, 0, true, () => {
+  const purged = rowsAfterDelete([rows[0]!, rows[1]!], rows[0]!, 0, true, (): Row => {
     made += 1;
     return fresh;
   });
