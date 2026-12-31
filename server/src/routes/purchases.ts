@@ -1782,6 +1782,8 @@ router.patch("/lines/:id", async (req: Request, res: Response) => {
   }
 
   try {
+    // A line that stays on its voucher rebuilds only its own item. A move keeps the full rebuild.
+    const moving = parsed.data.purchaseDate != null || parsed.data.sequence != null || parsed.data.supplierId != null;
     const line = await prisma.$transaction(async (tx) => {
       const locationId = existing.transaction.locationId ?? "loc_main";
       const nextBase = quantity.mul(unitRow.quantityInBase);
@@ -1830,7 +1832,8 @@ router.patch("/lines/:id", async (req: Request, res: Response) => {
         },
         include: { item: true, unit: true },
       });
-      const nextTotal = await recalcPurchaseTransactionTotal(transactionId, tx, Boolean(parsed.data.confirmNegativeStock));
+      const confirmNegative = Boolean(parsed.data.confirmNegativeStock);
+      const nextTotal = await recalcPurchaseTransactionTotal(transactionId, tx, confirmNegative, moving);
       await assertPurchaseTotalCoversAppliedCredit(tx, transactionId, nextTotal);
       await refreshPayableStatus(transactionId, tx);
       await syncPurchaseLineToLedger(updated.id, tx);
@@ -1840,9 +1843,10 @@ router.patch("/lines/:id", async (req: Request, res: Response) => {
         newQuantity: quantity,
         unitId,
       });
-      if (itemChanges) await replayItems(tx, [existing.itemId, nextItemId], Boolean(parsed.data.confirmNegativeStock));
-      else await replayItems(tx, [existing.itemId], Boolean(parsed.data.confirmNegativeStock));
-      await resyncSaleJournalsForItems(tx, itemChanges ? [existing.itemId, nextItemId] : [existing.itemId]);
+      const changedItems = itemChanges ? [existing.itemId, nextItemId] : [existing.itemId];
+      await replayItems(tx, changedItems, confirmNegative);
+      if (!moving) await syncPurchaseJournal(transactionId, tx, true);
+      await resyncChangedSaleJournalsForItems(tx, changedItems);
       await auditFromRequest(req, "UPDATE", "purchase_line", updated.id, {}, tx);
       return updated;
     });

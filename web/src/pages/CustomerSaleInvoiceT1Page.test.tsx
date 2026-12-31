@@ -771,3 +771,11 @@ test("changing the warehouse on an existing voucher sends locationId with the ne
   const posted = saleWrites().find((call) => String(call[0]) === "/api/sales/lines" && (call[1] as { method?: string }).method === "POST");
   expect((posted?.[1] as { json?: { locationId?: string } }).json?.locationId).toBe("loc");
 });
+
+test("saving an unchanged old voucher sends the header only", async () => {
+  await renderPage("?templateTxId=tx-open");
+  await waitForPrice(0, "45");
+  await clickSave();
+  const writes = saleWrites().map((call) => [String((call[1] as { method?: string }).method), String(call[0])]);
+  expect(writes).toEqual([["PATCH", "/api/sales/transactions/tx-open"]]);
+});

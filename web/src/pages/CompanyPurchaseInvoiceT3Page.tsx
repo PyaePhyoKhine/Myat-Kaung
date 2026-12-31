@@ -43,7 +43,13 @@ type Row = {
   discountPercent: string;
   lineId?: string;
   originalItemId?: string;
+  /** lineValues() as loaded from the saved voucher. */
+  loaded?: string;
 };
+
+const lineValues = (r: Row) => JSON.stringify([r.unitId, r.quantity, r.unitPrice, r.discountPercent]);
+const headValues = (party: string, date: string, sequence: number | null, discount: number) =>
+  JSON.stringify([party, date, sequence, discount]);
 
 
 function emptyRow(): Row {
@@ -117,6 +123,9 @@ function CompanyPurchaseInvoiceT3Form({ onCancelled }: { onCancelled: () => void
   const [importing, setImporting] = useState(false);
   const [importPreview, setImportPreview] = useState<{ fileName: string; resolved: VoucherImportResolved } | null>(null);
   const loadedLineIds = useRef<string[]>([]);
+  const loadedHead = useRef("");
+  // After a failed save the server may differ from what was loaded, so send every line again.
+  const lineSaveTried = useRef(false);
   const loadedEntrySource = useRef<string | null>(null);
   const loadedLocationId = useRef("");
   const importFresh = useRef(false);
@@ -271,6 +280,14 @@ function CompanyPurchaseInvoiceT3Form({ onCancelled }: { onCancelled: () => void
           lineId: ln.id,
           originalItemId: ln.itemId,
         }));
+        for (const row of filled as Row[]) row.loaded = lineValues(row);
+        loadedHead.current = headValues(
+          t.supplier.id,
+          String(t.purchaseDate).slice(0, 10),
+          t.sequence ?? null,
+          Number(t.supplierSubtotalDiscountPercent ?? 0),
+        );
+        lineSaveTried.current = false;
         const pad = Math.max(0, 5 - filled.length);
         savedLineKeys.current = new Set(filled.map((row) => row.key));
         importedLineKeys.current.clear();
@@ -676,11 +693,17 @@ function CompanyPurchaseInvoiceT3Form({ onCancelled }: { onCancelled: () => void
             ...(seqOk != null ? { sequence: seqOk } : {}),
           },
         });
+        const headerSame =
+          !lineSaveTried.current &&
+          loadedHead.current === headValues(supplierId, purchaseDate, seqOk ?? templateSequence.current, supPct);
+        lineSaveTried.current = true;
         const kept = new Set<string>();
         for (const r of filled) {
           const sameItem = Boolean(r.lineId && r.originalItemId === r.itemId);
           if (r.lineId && sameItem) {
             kept.add(r.lineId);
+            // Line rows also carry the voucher date into stock, so skip only when the header is unchanged.
+            if (headerSame && r.loaded === lineValues(r)) continue;
             await api(`/api/purchases/lines/${r.lineId}`, {
               method: "PATCH",
               json: {

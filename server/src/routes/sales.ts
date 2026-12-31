@@ -1192,6 +1192,8 @@ router.patch("/lines/:id", async (req: Request, res: Response) => {
     throw error;
   }
   try {
+    // A line that stays on its voucher rebuilds only its own item. A move keeps the full rebuild.
+    const moving = parsed.data.saleDate != null || parsed.data.sequence != null || parsed.data.customerId != null;
     const line = await prisma.$transaction(async (tx) => {
       if (parsed.data.saleDate != null || parsed.data.sequence != null || parsed.data.customerId != null) {
         const moved = await moveSaleLine(
@@ -1227,7 +1229,8 @@ router.patch("/lines/:id", async (req: Request, res: Response) => {
         },
         include: { item: true, unit: true },
       });
-      const nextTotal = await recalcSaleTransactionTotal(transactionId, tx, Boolean(parsed.data.confirmNegativeStock));
+      const confirmNegative = Boolean(parsed.data.confirmNegativeStock);
+      const nextTotal = await recalcSaleTransactionTotal(transactionId, tx, confirmNegative, moving);
       await assertSaleTotalCoversAppliedCredit(tx, transactionId, nextTotal);
       await refreshReceivableStatus(transactionId, tx);
       await syncSaleLineToLedger(updated.id, tx);
@@ -1237,10 +1240,9 @@ router.patch("/lines/:id", async (req: Request, res: Response) => {
         newQuantity: quantity,
         unitId,
       });
-      if (itemChanges) await replayItems(tx, [existing.itemId, nextItemId], Boolean(parsed.data.confirmNegativeStock));
-      else if (existing.loanLineId || !quantity.eq(existing.quantity)) {
-        await replayItems(tx, [existing.itemId], Boolean(parsed.data.confirmNegativeStock));
-      }
+      // A date change reorders FIFO even when the quantity is the same, so always replay this item.
+      await replayItems(tx, itemChanges ? [existing.itemId, nextItemId] : [existing.itemId], confirmNegative);
+      if (!moving) await syncSaleJournal(transactionId, tx, true, confirmNegative);
       await auditFromRequest(req, "UPDATE", "sale_line", updated.id, {}, tx);
       return updated;
     });
