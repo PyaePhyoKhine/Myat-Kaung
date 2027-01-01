@@ -361,6 +361,8 @@ export function PurchaseLineGrid({
   itemsRef.current = items;
   const priceEdited = useRef<Set<string>>(new Set());
   const savedLineKeys = useRef<Set<string>>(new Set());
+  /** lineId -> the write the server last confirmed. A saved row that still matches is not sent again. */
+  const confirmedWrites = useRef(new Map<string, string>());
   const { markDirty, flush: flushBookOrder } = useBookOrderSync({
     endpoint: "/api/purchases/book-order",
     sequence,
@@ -978,6 +980,7 @@ export function PurchaseLineGrid({
           return;
         }
         const write = commitRowPurchaseWrite(r, { sequence, locationId });
+        if (r.lineId) confirmedWrites.current.delete(r.lineId);
         const line = await api<{
           id?: string;
           quantity: string;
@@ -1119,6 +1122,7 @@ export function PurchaseLineGrid({
     };
     // New lines are sent together after the loop.
     const queue: Array<{ r: Row; idx: number; write: ReturnType<typeof saveAllPurchaseWrite> }> = [];
+    const bodyOf = (row: Row) => JSON.stringify(saveAllPurchaseWrite(row, { sequence, locationId }).json);
     const acceptNew = (r: Row, idx: number, savedLine: SavedLine) => {
         workingRows[idx] = { lineId: savedLine.id, date: r.purchaseDate };
         if (r.importKey) rememberSavedImportLine(savedLine.id, r.importKey);
@@ -1138,6 +1142,7 @@ export function PurchaseLineGrid({
               ...(savedLine.transactionId ? { transactionId: savedLine.transactionId } : {}),
             },
           });
+          confirmedWrites.current.set(savedLine.id, bodyOf({ ...r, lineId: savedLine.id, ...kept[kept.length - 1]!.fields }));
         } else {
           cleared.push(idx);
         }
@@ -1162,6 +1167,14 @@ export function PurchaseLineGrid({
           queue.push({ r, idx, write });
           continue;
         }
+        if (r.lineId) {
+          if (confirmedWrites.current.get(r.lineId) === bodyOf(r)) {
+            saved += 1;
+            patched.push({ idx, lineId: r.lineId, fields: {} });
+            continue;
+          }
+          confirmedWrites.current.delete(r.lineId);
+        }
         const savedLine = await api<{
           id: string;
           transactionId?: string;
@@ -1184,6 +1197,7 @@ export function PurchaseLineGrid({
               ...(transactionId ? { transactionId } : {}),
             },
           });
+          confirmedWrites.current.set(r.lineId, bodyOf({ ...r, ...patched[patched.length - 1]!.fields }));
           continue;
         }
       } catch (e) {

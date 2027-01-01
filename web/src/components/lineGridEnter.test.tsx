@@ -2360,16 +2360,20 @@ test("sales Save-all keeps a new row that has a saved row below and clears a new
     expect(bookOrderPuts(calls, "/api/sales/book-order")[0]).toMatchObject({
       body: { saleDate: TEMPLATE_DATE, sequence: 1, lineIds: ["line-new-1", "line-1", "line-new-2"] },
     });
+    const patches = () => calls.filter((call) => call.method === "PATCH").map((call) => call.url);
+    // Saving again sends nothing for rows the server already confirmed.
+    await clickSave();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(patches()).toEqual(["/api/sales/lines/line-1"]);
+    // A changed row is sent again, as an update rather than a second new line.
+    await typeInto(cell(0, 2, "sgrid") as HTMLInputElement, "7");
     await clickSave();
     await vi.waitFor(() => {
-      expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(3);
+      expect(patches()).toEqual(["/api/sales/lines/line-1", "/api/sales/lines/line-new-1"]);
     });
     expect(calls.filter((call) => call.method === "POST" && call.url === "/api/sales/lines/batch")).toHaveLength(1);
-    expect(calls.filter((call) => call.method === "PATCH").map((call) => call.url)).toEqual([
-      "/api/sales/lines/line-1",
-      "/api/sales/lines/line-new-1",
-      "/api/sales/lines/line-1",
-    ]);
   } finally {
     vi.unstubAllGlobals();
   }
@@ -2408,16 +2412,20 @@ test("purchase Save-all keeps a new row that has a saved row below and clears a 
     expect(bookOrderPuts(calls, "/api/purchases/book-order")[0]).toMatchObject({
       body: { purchaseDate: TEMPLATE_DATE, sequence: 1, lineIds: ["line-new-1", "line-1", "line-new-2"] },
     });
+    const patches = () => calls.filter((call) => call.method === "PATCH").map((call) => call.url);
+    // Saving again sends nothing for rows the server already confirmed.
+    await clickSave();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(patches()).toEqual(["/api/purchases/lines/line-1"]);
+    // A changed row is sent again, as an update rather than a second new line.
+    await typeInto(cell(0, 2, "pgrid") as HTMLInputElement, "7");
     await clickSave();
     await vi.waitFor(() => {
-      expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(3);
+      expect(patches()).toEqual(["/api/purchases/lines/line-1", "/api/purchases/lines/line-new-1"]);
     });
     expect(calls.filter((call) => call.method === "POST" && call.url === "/api/purchases/lines/batch")).toHaveLength(1);
-    expect(calls.filter((call) => call.method === "PATCH").map((call) => call.url)).toEqual([
-      "/api/purchases/lines/line-1",
-      "/api/purchases/lines/line-new-1",
-      "/api/purchases/lines/line-1",
-    ]);
   } finally {
     vi.unstubAllGlobals();
   }
