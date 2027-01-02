@@ -107,9 +107,10 @@ start_silverblue_postgres() {
   if podman container exists myat-kaung-pg >/dev/null 2>&1; then
     podman start myat-kaung-pg >/dev/null
   else
-    podman run -d --name myat-kaung-pg \
+    # "-e NAME" without a value takes it from the environment, not from the command line.
+    POSTGRES_PASSWORD="$password" podman run -d --name myat-kaung-pg \
       -e POSTGRES_USER=postgres \
-      -e POSTGRES_PASSWORD="$password" \
+      -e POSTGRES_PASSWORD \
       -e POSTGRES_DB=myat_kaung \
       -p 127.0.0.1:5432:5432 \
       -v myat-kaung-pgdata:/var/lib/postgresql/data \
@@ -149,7 +150,8 @@ set_postgres_password_and_hba() {
     exit 1
   fi
   local escaped="${password//\'/\'\'}"
-  sudo -u postgres psql -c "ALTER USER postgres PASSWORD '${escaped}';" >/dev/null
+  # printf is built into bash, so the password never appears in the process list.
+  printf "ALTER USER postgres PASSWORD '%s';\n" "$escaped" | sudo -u postgres psql -v ON_ERROR_STOP=1 >/dev/null
 
   local hba
   hba="$(sudo -u postgres psql -tAc "SHOW hba_file;" | tr -d '[:space:]')"
