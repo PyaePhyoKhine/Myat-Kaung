@@ -15,7 +15,7 @@ import { assignOwnBuyer, hidesRow, scopedBuyerId } from "../lib/permissions.js";
 import { getAuth, forbidReadOnlyWrites, requireAuth } from "../middleware/auth.js";
 import { assertOutboundStockLines, lockStockKeys, sendStockError } from "../lib/negativeStock.js";
 import { provisionalBaseCost } from "../lib/negativeStock.js";
-import { discountedMoney } from "../lib/postingGuard.js";
+import { assertPostableBaseQuantity, discountedMoney } from "../lib/postingGuard.js";
 import { defaultVoucherDate, rememberVoucherDate } from "../lib/shopSettings.js";
 import { refreshPayableStatus } from "./purchases.js";
 import { refreshReceivableStatus } from "./sales.js";
@@ -226,6 +226,7 @@ router.post("/", async (req: Request, res: Response) => {
         if (!unit) throw new RequestError(400, "ယူနစ် မကိုက်ပါ");
         const quantity = parseStockQuantity(input.quantity);
         const qtyBase = quantity.mul(unit.quantityInBase);
+        assertPostableBaseQuantity(quantity, unit.quantityInBase, "ချေးအရေအတွက်");
         const unitCost = await provisionalBaseCost(tx, input.itemId);
         const lineBuyer = assignOwnBuyer(auth, module, input.buyerId ?? assignedBuyer.buyerId);
         if (!lineBuyer.ok) throw new RequestError(403, lineBuyer.error);
@@ -302,6 +303,8 @@ router.patch("/lines/:id", async (req: Request, res: Response) => {
       const qtyBase = quantity.mul(unit.quantityInBase);
       const remainingQty = quantity.sub(used);
       const remainingQtyBase = remainingQty.mul(unit.quantityInBase);
+      assertPostableBaseQuantity(quantity, unit.quantityInBase, "ချေးအရေအတွက်");
+      if (remainingQty.gt(0)) assertPostableBaseQuantity(remainingQty, unit.quantityInBase, "ကျန်အရေအတွက်");
       if (line.voucher.partyType === "CUSTOMER" && remainingQtyBase.gt(line.remainingQtyBase)) {
         await lockStockKeys(tx, [{ itemId, locationId: line.voucher.locationId }]);
         await assertOutboundStockLines({
@@ -359,6 +362,7 @@ router.post("/lines/:id/convert", async (req: Request, res: Response) => {
       const quantity = parseStockQuantity(parsed.data.quantity);
       if (quantity.gt(line.remainingQty)) throw new RequestError(400, "ကျန်အရေအတွက်ထက် များနေသည်");
       const qtyBase = quantity.mul(line.unit.quantityInBase);
+      assertPostableBaseQuantity(quantity, line.unit.quantityInBase, "ချေးအရေအတွက်");
       const unitPrice = new Prisma.Decimal(String(parsed.data.unitPrice));
       const discountPercent = new Prisma.Decimal(String(parsed.data.discountPercent ?? 0));
       if (discountPercent.lt(0) || discountPercent.gt(100)) throw new RequestError(400, "ဈေးလျော့ % ကို 0 မှ 100 အတွင်း ဖြည့်ပါ");
@@ -498,6 +502,7 @@ router.post("/lines/:id/return", async (req: Request, res: Response) => {
         });
       }
       const qtyBase = quantity.mul(line.unit.quantityInBase);
+      assertPostableBaseQuantity(quantity, line.unit.quantityInBase, "ချေးအရေအတွက်");
       const remainingQty = line.remainingQty.sub(quantity);
       const remainingQtyBase = line.remainingQtyBase.sub(qtyBase);
       const returnedQty = line.returnedQty.add(quantity);
