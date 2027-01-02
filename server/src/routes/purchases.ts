@@ -294,12 +294,13 @@ function parseDiscountPercentValue(value: unknown, message: string): Prisma.Deci
   return discount;
 }
 
-async function returnedPurchaseQuantity(purchaseLineId: string, db: Db = prisma): Promise<Prisma.Decimal> {
-  const agg = await db.purchaseReturnLine.aggregate({
+/** Returns may use another unit than the voucher line, so the sum is in base units. */
+async function returnedPurchaseBase(purchaseLineId: string, db: Db = prisma): Promise<Prisma.Decimal> {
+  const rows = await db.purchaseReturnLine.findMany({
     where: { purchaseLineId },
-    _sum: { quantity: true },
+    select: { quantity: true, unit: { select: { quantityInBase: true } } },
   });
-  return new Prisma.Decimal(agg._sum.quantity ?? 0);
+  return rows.reduce((sum, row) => sum.add(row.quantity.mul(row.unit.quantityInBase)), new Prisma.Decimal(0));
 }
 
 async function preparePurchaseLines(
@@ -738,6 +739,7 @@ router.patch("/transactions/:id", async (req: Request, res: Response) => {
       if (gross.gt(0)) assertPostableMoney(discountedMoney(gross, discount), "ဘောက်ချာ");
     }
     const row = await prisma.$transaction(async (tx) => {
+      await lockKey(tx, `purchase-voucher:${id}`);
       if (parsed.data.purchaseDate || parsed.data.sequence != null || parsed.data.supplierId) {
         await lockKey(tx, `purchase:${supplierId}:${dateKey(purchaseDate)}:${sequence}`);
         const again = await tx.purchaseTransaction.findFirst({
@@ -1400,6 +1402,13 @@ router.delete("/transactions/:id", async (req: Request, res: Response) => {
       });
     }
     const purged = await prisma.$transaction(async (tx) => {
+      await lockKey(tx, `purchase-voucher:${existing.id}`);
+      if ((await tx.purchaseReturn.count({ where: { purchaseId: existing.id } })) > 0) {
+        throw new RequestError(409, "ပြန်အမ်းစာရင်းရှိလို့ မဖျက်နိုင်ပါ");
+      }
+      if ((await tx.purchasePayment.count({ where: { transactionId: existing.id } })) > 0) {
+        throw new RequestError(409, "ငွေရစာရင်းအရင်ဖျက်ပါ");
+      }
       await assertPurchaseAppliedDelete(tx, existing.id);
       const result = await purgePurchaseTransaction(
         existing.id,
@@ -1734,12 +1743,13 @@ router.patch("/lines/:id", async (req: Request, res: Response) => {
     if (error instanceof RequestError) return res.status(error.status).json({ error: error.message });
     throw error;
   }
-  const returnedQty = await returnedPurchaseQuantity(lineId);
-  if (returnedQty.gt(0)) {
+  const returnedBase = await returnedPurchaseBase(lineId);
+  if (returnedBase.gt(0)) {
     const priceChanged = parsed.data.unitPrice != null && !unitPrice.eq(existing.unitPrice);
     const discountChanged = parsed.data.discountPercent != null && !discountPercent.eq(existing.discountPercent);
-    const quantityTooLow = quantity.lt(returnedQty);
-    if (itemChanges || priceChanged || discountChanged || quantityTooLow) {
+    const nextUnit = await prisma.itemUnit.findUnique({ where: { id: unitId }, select: { quantityInBase: true } });
+    const quantityTooLow = !nextUnit || quantity.mul(nextUnit.quantityInBase).lt(returnedBase);
+    if (itemChanges || unitId !== existing.unitId || priceChanged || discountChanged || quantityTooLow) {
       return res.status(409).json({ error: "ပြန်အမ်းစာရင်းရှိလို့ မပြင်နိုင်ပါ" });
     }
   }
@@ -1786,6 +1796,20 @@ router.patch("/lines/:id", async (req: Request, res: Response) => {
     // A line that stays on its voucher rebuilds only its own item. A move keeps the full rebuild.
     const moving = parsed.data.purchaseDate != null || parsed.data.sequence != null || parsed.data.supplierId != null;
     const line = await prisma.$transaction(async (tx) => {
+      await lockKey(tx, `purchase-voucher:${existing.transactionId}`);
+      const current = await tx.purchaseLine.findUnique({ where: { id: lineId }, select: { updatedAt: true } });
+      if (!current || current.updatedAt.getTime() !== existing.updatedAt.getTime()) {
+        throw new RequestError(409, "ဒီစာကြောင်းကို တခြားတစ်ယောက် ပြင်လိုက်ပါပြီ။ ပြန်ဖွင့်ပြီး ထပ်ကြိုးစားပါ");
+      }
+      const returnedNow = await returnedPurchaseBase(lineId, tx);
+      if (returnedNow.gt(0)) {
+        const unitNow = await tx.itemUnit.findUnique({ where: { id: unitId }, select: { quantityInBase: true } });
+        const changed = !unitPrice.eq(existing.unitPrice) || !discountPercent.eq(existing.discountPercent) || unitId !== existing.unitId ||
+          (parsed.data.itemId != null && parsed.data.itemId !== existing.itemId);
+        if (changed || !unitNow || quantity.mul(unitNow.quantityInBase).lt(returnedNow)) {
+          throw new RequestError(409, "ပြန်အမ်းစာရင်းရှိလို့ မပြင်နိုင်ပါ");
+        }
+      }
       const locationId = existing.transaction.locationId ?? "loc_main";
       const nextBase = quantity.mul(unitRow.quantityInBase);
       const oldBase = existing.quantity.mul(existing.unit.quantityInBase);
@@ -1892,6 +1916,13 @@ router.delete("/lines/:id", async (req: Request, res: Response) => {
   }
   try {
   const result = await prisma.$transaction(async (tx) => {
+    await lockKey(tx, `purchase-voucher:${existing.transactionId}`);
+    if ((await tx.purchaseReturnLine.count({ where: { purchaseLineId: lid } })) > 0) {
+      throw new RequestError(409, "ပြန်အမ်းစာရင်းရှိလို့ မဖျက်နိုင်ပါ");
+    }
+    if (purgeIfEmpty && (await tx.purchaseLine.count({ where: { transactionId: existing.transactionId, NOT: { id: lid } } })) === 0) {
+      await assertPurchaseAppliedDelete(tx, existing.transactionId);
+    }
     const locationId = existing.transaction.locationId ?? "loc_main";
     await lockStockKeys(tx, [{ itemId: existing.itemId, locationId }]);
     await assertInboundRemoval({

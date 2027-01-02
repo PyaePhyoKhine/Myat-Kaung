@@ -293,12 +293,13 @@ function parseDiscountPercentValue(value: unknown, message: string): Prisma.Deci
   return discount;
 }
 
-async function returnedSaleQuantity(saleLineId: string, db: Db = prisma): Promise<Prisma.Decimal> {
-  const agg = await db.salesReturnLine.aggregate({
+/** Returns may use another unit than the voucher line, so the sum is in base units. */
+async function returnedSaleBase(saleLineId: string, db: Db = prisma): Promise<Prisma.Decimal> {
+  const rows = await db.salesReturnLine.findMany({
     where: { saleLineId },
-    _sum: { quantity: true },
+    select: { quantity: true, unit: { select: { quantityInBase: true } } },
   });
-  return new Prisma.Decimal(agg._sum.quantity ?? 0);
+  return rows.reduce((sum, row) => sum.add(row.quantity.mul(row.unit.quantityInBase)), new Prisma.Decimal(0));
 }
 
 async function prepareSaleLines(
@@ -733,6 +734,7 @@ router.patch("/transactions/:id", async (req: Request, res: Response) => {
       if (gross.gt(0)) assertPostableMoney(discountedMoney(gross, discount), "ဘောက်ချာ");
     }
     const row = await prisma.$transaction(async (tx) => {
+      await lockKey(tx, `sale-voucher:${id}`);
       if (parsed.data.saleDate || parsed.data.sequence != null || parsed.data.customerId) {
         await lockKey(tx, `sale:${customerId}:${dateKey(saleDate)}:${sequence}`);
         const again = await tx.saleTransaction.findFirst({
@@ -1140,12 +1142,13 @@ router.patch("/lines/:id", async (req: Request, res: Response) => {
   }
   const nextItemId = parsed.data.itemId ?? existing.itemId;
   const itemChanges = nextItemId !== existing.itemId;
-  const returnedQty = await returnedSaleQuantity(lineId);
-  if (returnedQty.gt(0)) {
+  const returnedBase = await returnedSaleBase(lineId);
+  if (returnedBase.gt(0)) {
     const priceChanged = parsed.data.unitPrice != null && !unitPrice.eq(existing.unitPrice);
     const discountChanged = parsed.data.discountPercent != null && !discountPercent.eq(existing.discountPercent);
-    const quantityTooLow = quantity.lt(returnedQty);
-    if (itemChanges || priceChanged || discountChanged || quantityTooLow) {
+    const nextUnit = await prisma.itemUnit.findUnique({ where: { id: unitId }, select: { quantityInBase: true } });
+    const quantityTooLow = !nextUnit || quantity.mul(nextUnit.quantityInBase).lt(returnedBase);
+    if (itemChanges || unitId !== existing.unitId || priceChanged || discountChanged || quantityTooLow) {
       return res.status(409).json({ error: "ပြန်အမ်းစာရင်းရှိလို့ မပြင်နိုင်ပါ" });
     }
   }
@@ -1195,6 +1198,20 @@ router.patch("/lines/:id", async (req: Request, res: Response) => {
     // A line that stays on its voucher rebuilds only its own item. A move keeps the full rebuild.
     const moving = parsed.data.saleDate != null || parsed.data.sequence != null || parsed.data.customerId != null;
     const line = await prisma.$transaction(async (tx) => {
+      await lockKey(tx, `sale-voucher:${existing.transactionId}`);
+      const current = await tx.saleLine.findUnique({ where: { id: lineId }, select: { updatedAt: true } });
+      if (!current || current.updatedAt.getTime() !== existing.updatedAt.getTime()) {
+        throw new RequestError(409, "ဒီစာကြောင်းကို တခြားတစ်ယောက် ပြင်လိုက်ပါပြီ။ ပြန်ဖွင့်ပြီး ထပ်ကြိုးစားပါ");
+      }
+      const returnedNow = await returnedSaleBase(lineId, tx);
+      if (returnedNow.gt(0)) {
+        const unitNow = await tx.itemUnit.findUnique({ where: { id: unitId }, select: { quantityInBase: true } });
+        const changed = !unitPrice.eq(existing.unitPrice) || !discountPercent.eq(existing.discountPercent) || unitId !== existing.unitId ||
+          (parsed.data.itemId != null && parsed.data.itemId !== existing.itemId);
+        if (changed || !unitNow || quantity.mul(unitNow.quantityInBase).lt(returnedNow)) {
+          throw new RequestError(409, "ပြန်အမ်းစာရင်းရှိလို့ မပြင်နိုင်ပါ");
+        }
+      }
       if (parsed.data.saleDate != null || parsed.data.sequence != null || parsed.data.customerId != null) {
         const moved = await moveSaleLine(
           existing.id,
@@ -1308,6 +1325,13 @@ router.delete("/transactions/:id", async (req: Request, res: Response) => {
   }
   try {
     const purged = await prisma.$transaction(async (tx) => {
+      await lockKey(tx, `sale-voucher:${existing.id}`);
+      if ((await tx.salesReturn.count({ where: { saleId: existing.id } })) > 0) {
+        throw new RequestError(409, "ပြန်အမ်းစာရင်းရှိလို့ မဖျက်နိုင်ပါ");
+      }
+      if ((await tx.salePayment.count({ where: { transactionId: existing.id } })) > 0) {
+        throw new RequestError(409, "ငွေရစာရင်းအရင်ဖျက်ပါ");
+      }
       await assertSaleAppliedDelete(tx, existing.id);
       const result = await purgeSaleTransaction(existing.id, tx);
       if (!result) return null;
@@ -1358,6 +1382,13 @@ router.delete("/lines/:id", async (req: Request, res: Response) => {
   }
   try {
   const result = await prisma.$transaction(async (tx) => {
+    await lockKey(tx, `sale-voucher:${existing.transactionId}`);
+    if ((await tx.salesReturnLine.count({ where: { saleLineId: lid } })) > 0) {
+      throw new RequestError(409, "ပြန်အမ်းစာရင်းရှိလို့ မဖျက်နိုင်ပါ");
+    }
+    if (purgeIfEmpty && (await tx.saleLine.count({ where: { transactionId: existing.transactionId, NOT: { id: lid } } })) === 0) {
+      await assertSaleAppliedDelete(tx, existing.transactionId);
+    }
     await restoreLoanFromConvertedLine(tx, { loanLineId: existing.loanLineId, quantity: existing.quantity, unitId: existing.unitId });
     await removeSaleLineLedger(lid, tx);
     await tx.saleLine.delete({ where: { id: lid } });
