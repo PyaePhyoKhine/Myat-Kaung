@@ -13,7 +13,7 @@ This guide is for developers who want to read and change the code. For general c
 | `server/src/lib/` | Prisma client၊ accounting/FIFO logic၊ audit log၊ shop settings နှင့် အသုံးဝင်သော helper များ။ / Prisma client, accounting/FIFO logic, audit log, shop settings and helpers. |
 | `server/src/middleware/` | Auth (`requireAuth`, `requireAdmin`, `requireModule`) နှင့် error handling။ / Auth and error handling. |
 | `server/prisma/schema.prisma` | Prisma schema — တစ်ခုတည်းသော အရင်းအမြစ်။ / The single source of truth for the schema. |
-| `server/prisma/migrations/` | Migration ၁၆ ခု — အသေးစိတ်ကို [Migration လမ်းညွှန်](MIGRATION.my.md) တွင် ကြည့်ပါ။ / Sixteen migrations — see the [Migration guide](MIGRATION.my.md). |
+| `server/prisma/migrations/` | Migration ၁၈ ခု — အသေးစိတ်ကို [Migration လမ်းညွှန်](MIGRATION.my.md) တွင် ကြည့်ပါ။ / Eighteen migrations — see the [migration guide](MIGRATION.my.md). |
 | `web/` | Vite + React web application။ / Vite + React web app. |
 | `web/src/pages/` | စာမျက်နှာတစ်ခုချင်းစီ (ဥပမာ `SalesEntryPage`, `PurchasesEntryPage`, `StockPage`, `ReportsPage`)။ / One page component per screen. |
 | `web/src/pages/accounting/` | `AccountsPage`, `JournalPage`, `LedgerPage`, `StatementsPage` (trial balance / profit & loss / balance sheet)။ / Accounting pages. |
@@ -82,7 +82,7 @@ The `server` and `web` packages each have their own `dev`, `build` and `test` sc
 2. Migration အသစ် ဖန်တီးပြီး အစဉ်ကို စစ်ပါ။ Production တွင် `prisma migrate deploy` သာသုံးပါ — `db push` ကို မသုံးပါနှင့်။ / Create a new migration and check the order. In production use only `prisma migrate deploy` — never `db push`.
 3. Migration တစ်ခုချင်းစီ၏ အသေးစိတ်နှင့် စည်းမျဉ်းများကို [Migration လမ်းညွှန်](MIGRATION.my.md) တွင် မှတ်တမ်းတင်ပါ။ / Document each migration in the [Migration guide](MIGRATION.my.md).
 4. ငွေကြေးသည် `DECIMAL(18,2)`၊ အရေအတွက်သည် `DECIMAL(18,6)` ဖြစ်သည်။ Floating point သို့ မပြောင်းပါနှင့်။ / Money is `DECIMAL(18,2)`; quantities are `DECIMAL(18,6)`. Never convert to floating point.
-5. `check_constraints` ကဲ့သို့သော ကန့်သတ်ချက်မတင်မီ `docs/CHECK-PRECHECK.sql` ကို run ပါ။ / Run `docs/CHECK-PRECHECK.sql` before deploying constraints such as `check_constraints`.
+5. ကန့်သတ်ချက်အသစ် မတင်မီ ရှိပြီးသားဒေတာ ကိုက်/မကိုက် `scripts/check-data.sql` ကဲ့သို့သော ဖတ်ရုံ query ဖြင့် စစ်ပါ။ / Before adding a constraint, check existing data with a read-only query such as `scripts/check-data.sql`.
 
 ## Server စဖွင့်ပုံ · Server startup behaviour
 

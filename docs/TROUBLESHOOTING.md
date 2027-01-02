@@ -45,9 +45,9 @@ In-app restore replaces the selected database with `pg_restore --clean --if-exis
 ### Migration fail ဖြစ်ပါသည် · Migration fails
 
 - `npm run db:migrate:status` ဖြင့် အခြေအနေကို စစ်ပါ။ / Check status with `npm run db:migrate:status`.
-- `check_constraints` မတင်မီ `docs/CHECK-PRECHECK.sql` ကို run ပြီး မကိုက်ညီသော အတန်းများကို ပြင်ပါ။ Migration fail ဖြစ်ပါက ဒေတာကို မပြင်ပါ။ / Run `docs/CHECK-PRECHECK.sql` before `check_constraints` and fix non-conforming rows. A failed migration does not modify data.
+- Migration မတင်မီ backup ယူပြီး `scripts/check-data.sql` (ဖတ်ရုံသာ) ကို run ပါ။ Migration fail ဖြစ်ပါက ဒေတာကို ကိုယ်တိုင် မပြင်ပါနှင့်။ / Back up and run `scripts/check-data.sql` (read-only) before migrating. Do not edit data by hand if a migration fails.
 - အမြဲတမ်း backup ယူထားပါ — fail ဖြစ်လျှင် backup မှ ပြန်ထားပါ။ / Always take a backup first — on failure, restore from backup.
-- Production တွင် `db:push` ကို မသုံးပါနှင့်။ / Never use `db:push` in production.
+- `prisma db push` ကို မသုံးပါနှင့်။ / Never use `prisma db push`.
 
 ### Browser မှ API မရပါ · Browser cannot reach the API
 
