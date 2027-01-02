@@ -424,14 +424,14 @@ async function bookLines(moneyAccountId: string, accountId: string, from: Date, 
     }),
     prisma.salesReturn.findMany({
       where: {
-        returnDate: { gte: from, lte: to },
+        OR: [{ refundDate: { gte: from, lte: to } }, { refundDate: null, returnDate: { gte: from, lte: to } }],
         refundAmount: { gt: 0 },
         moneyAccountId,
       },
     }),
     prisma.purchaseReturn.findMany({
       where: {
-        returnDate: { gte: from, lte: to },
+        OR: [{ refundDate: { gte: from, lte: to } }, { refundDate: null, returnDate: { gte: from, lte: to } }],
         refundAmount: { gt: 0 },
         moneyAccountId,
       },
@@ -446,8 +446,8 @@ async function bookLines(moneyAccountId: string, accountId: string, from: Date, 
     ...salePayments.map((row) => ({ id: row.id, type: "SALE_PAYMENT", direction: "IN", date: row.paymentDate, amount: row.amount, description: "အရောင်းငွေလက်ခံ", reference: row.note })),
     ...purchasePayments.map((row) => ({ id: row.id, type: "PURCHASE_PAYMENT", direction: "OUT", date: row.paymentDate, amount: row.amount, description: "အဝယ်ငွေပေး", reference: row.note })),
     ...openingPayments.map((row) => ({ id: row.id, type: "OPENING_STOCK_PAYMENT", direction: "OUT", date: row.paymentDate, amount: row.amount, description: "အဖွင့်ပေးရန်ရှင်း", reference: row.note })),
-    ...salesReturns.map((row) => ({ id: row.id, type: "SALES_RETURN", direction: "OUT", date: row.returnDate, amount: row.refundAmount, description: "အရောင်းပြန်ငွေ", reference: row.reason })),
-    ...purchaseReturns.map((row) => ({ id: row.id, type: "PURCHASE_RETURN", direction: "IN", date: row.returnDate, amount: row.refundAmount, description: "အဝယ်ပြန်ငွေ", reference: row.reason })),
+    ...salesReturns.map((row) => ({ id: row.id, type: "SALES_RETURN", direction: "OUT", date: row.refundDate ?? row.returnDate, amount: row.refundAmount, description: "အရောင်းပြန်ငွေ", reference: row.reason })),
+    ...purchaseReturns.map((row) => ({ id: row.id, type: "PURCHASE_RETURN", direction: "IN", date: row.refundDate ?? row.returnDate, amount: row.refundAmount, description: "အဝယ်ပြန်ငွေ", reference: row.reason })),
     ...journals.flatMap((entry) => {
       const net = entry.lines.reduce((sum, line) => sum.add(line.debit).sub(line.credit), new Prisma.Decimal(0));
       if (net.eq(0)) return [];
