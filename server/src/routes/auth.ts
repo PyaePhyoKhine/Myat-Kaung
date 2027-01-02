@@ -13,6 +13,7 @@ import {
   loginRateKey,
   recordLoginFailure,
 } from "../lib/loginRateLimit.js";
+import { recordLoginEvent } from "../lib/loginAudit.js";
 import { deviceIdFrom, issueDeviceToken } from "../lib/deviceToken.js";
 import { normalizeRole, requireAuth, type AuthPayload } from "../middleware/auth.js";
 import type { Request, Response } from "express";
@@ -120,6 +121,7 @@ router.post("/login", async (req: Request, res: Response) => {
   const deviceId = deviceIdFrom(email, parsed.data.deviceToken);
   const rateKeys = deviceId ? [`device:${deviceId}`] : [loginRateKey(email, clientIp(req)), loginEmailKey(email)];
   if (rateKeys.some((key) => loginBlocked(key))) {
+    recordLoginEvent("blocked", email, clientIp(req));
     return res.status(429).json({ error: "ဝင်ရောက်မှု အကြိမ်များနေပါသည်။ ခဏနေမှ ပြန်စမ်းပါ။" });
   }
   const user = await prisma.user.findFirst({
@@ -130,17 +132,21 @@ router.post("/login", async (req: Request, res: Response) => {
   const passwordOk = await bcrypt.compare(password, hash);
   if (!user || !passwordOk) {
     for (const key of rateKeys) recordLoginFailure(key);
+    recordLoginEvent("failed", email, clientIp(req));
     return res.status(401).json({ error: "Invalid email or password" });
   }
   if (accountDisabled(user.permissions)) {
+    recordLoginEvent("disabled", email, clientIp(req));
     return res.status(403).json({ error: "အကောင့် ပိတ်ထားပါသည်" });
   }
   if (!normalizeRole(user.role)) {
+    recordLoginEvent("bad_role", email, clientIp(req));
     return res.status(403).json({ error: "အကောင့် အခန်းကဏ္ဍ မမှန်ပါ" });
   }
   for (const key of rateKeys) clearLoginFailures(key);
   const profile = publicUser(user);
   const token = signToken(user.id, user.email, profile.role, user.tokenVersion);
+  recordLoginEvent("success", email, clientIp(req));
   return res.json({ deviceToken: deviceId ? parsed.data.deviceToken : issueDeviceToken(email), user: profile, token });
 });
 
