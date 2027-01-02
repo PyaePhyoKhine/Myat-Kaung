@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM docker.io/library/node:26-bookworm-slim AS base
+FROM docker.io/library/node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS base
 WORKDIR /app
 
 # -------------------------
@@ -83,6 +83,6 @@ RUN npm run build --prefix web
 # -------------------------
 # Web static output
 # -------------------------
-FROM docker.io/library/caddy:2-alpine AS web
+FROM docker.io/library/caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS web
 COPY --from=web-build /app/web/dist /srv
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
