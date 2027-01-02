@@ -271,7 +271,10 @@ export async function restoreBackup(databaseUrl: string, fileName: string): Prom
   if (!restore) throw new Error("ဒီစက်မှာ pg_restore မရှိပါ။");
   const target = path.join(backupDirectory, safe);
   // Fails on a missing or unreadable dump before anything else happens.
-  await databaseNameFromCustomDump(target);
+  const dumpDatabase = await databaseNameFromCustomDump(target);
+  if (dumpDatabase !== databaseNameFromUrl(databaseUrl)) {
+    throw new Error(`Backup သည် "${dumpDatabase}" database မှဖြစ်ပြီး လက်ရှိ database နှင့် မကိုက်ပါ။`);
+  }
   if (restoreState.running) throw new Error("Restore တစ်ခု လုပ်နေဆဲ ဖြစ်ပါသည်။");
 
   restoreState.running = true;
