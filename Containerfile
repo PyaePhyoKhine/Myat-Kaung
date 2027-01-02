@@ -18,8 +18,8 @@ COPY server/ ./server/
 # Generate Prisma Client before TypeScript compilation
 RUN DATABASE_URL="postgresql://build:build@127.0.0.1:5432/build" npm run db:generate --prefix server
 
-# Compile API
-RUN npm run build --prefix server
+# Compile API (the build script runs "prisma generate" again, which needs DATABASE_URL to be set)
+RUN DATABASE_URL="postgresql://build:build@127.0.0.1:5432/build" npm run build --prefix server
 
 # Remove development dependencies
 RUN npm prune --omit=dev --prefix server
