@@ -41,7 +41,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "8e27d44915b0ba5c24e33d57a2067c2c51fa8b754eb91cc90a8832f2d4f23daa"
+      "sha256": "9118a42563ccb8e9ca3482313c640013c2ca58600ce87ce77a4313911be88f08"
     },
     {
       "path": "SECURITY.md",
@@ -69,11 +69,11 @@
     },
     {
       "path": "docs/DEPLOYMENT.md",
-      "sha256": "c94c09ab00a71ba0aea6de669da90c591ea6e72da7cd0cc1f28e30c3561eaed6"
+      "sha256": "20fcb8db7832168e09ca6e311e83f5eee23caea5931c8aea106254e50eae1861"
     },
     {
       "path": "docs/DEVELOPER-GUIDE.md",
-      "sha256": "ae5093d7a6b570be6bca84cf59bf9473932f2fa2602457d715210af8ce3f283c"
+      "sha256": "ba9a7c5b374f14ab0d35ff98e20dff541749359f7b460db8fef5ea4025d5c808"
     },
     {
       "path": "docs/GETTING-STARTED.my.md",
@@ -81,11 +81,11 @@
     },
     {
       "path": "docs/MIGRATION.my.md",
-      "sha256": "ea72cca7d6279b133ccc02cc14602caefb2416b76dfb1f3ff1f78832d8995d16"
+      "sha256": "0a507e90ccd9492a7d197fefc6451e15e0fdc4cea904b4b33e998471ec9903f4"
     },
     {
       "path": "docs/README.md",
-      "sha256": "8b3d62450727fd1a04524dd055b237c448f8a8ada4ad279bd6988bb57c8780a3"
+      "sha256": "8cd8118f59ada2ae5cc23d7edca383cb75678d14948454a68bf32858bd612bfd"
     },
     {
       "path": "docs/RELEASE.my.md",
@@ -97,7 +97,7 @@
     },
     {
       "path": "docs/TROUBLESHOOTING.md",
-      "sha256": "f8d6f87d762ff64ab06e4e1ae4e040c54879aa03d4245bf3366363681618c56c"
+      "sha256": "f57b219007c1f22ad1985e26f08712c0b6db728a435dd5bfac7524e9118d0a00"
     },
     {
       "path": "docs/USER-GUIDE.md",
@@ -112,8 +112,16 @@
       "sha256": "d1dfd89ab682a5b66f27914877b27abaf932c2db093d8219f2aced4a2287185b"
     },
     {
+      "path": "scripts/app-user.sql",
+      "sha256": "5f9e1069b4f8c421ad8f68314d2465cfe319f3d4b95bef452a0572666f54a702"
+    },
+    {
       "path": "scripts/backup-onedrive.ps1",
       "sha256": "6bedaeb4f959706dbce664efff196c3bb9a3f9a49f4e534221eaa37cde28d9fc"
+    },
+    {
+      "path": "scripts/check-data.sql",
+      "sha256": "5168987cf09aa63acbd0c220d7d77c7ac59131452d800124da87099fa9f5e758"
     },
     {
       "path": "scripts/install-linux.sh",
