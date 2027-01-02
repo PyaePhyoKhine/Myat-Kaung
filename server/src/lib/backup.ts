@@ -300,7 +300,7 @@ export async function restoreBackup(databaseUrl: string, fileName: string): Prom
       const result = await execFileAsync(
         restore,
         // --single-transaction: the whole restore commits, or the database stays as it was.
-        ["--clean", "--if-exists", "--single-transaction", "--dbname", env.PGDATABASE ?? "", target],
+        ["--clean", "--if-exists", "--no-owner", "--no-privileges", "--single-transaction", "--dbname", env.PGDATABASE ?? "", target],
         {
           windowsHide: true,
           // Give up, and roll back, if another connection holds a lock for a minute.
