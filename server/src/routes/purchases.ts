@@ -1797,6 +1797,7 @@ router.patch("/lines/:id", async (req: Request, res: Response) => {
     const moving = parsed.data.purchaseDate != null || parsed.data.sequence != null || parsed.data.supplierId != null;
     const line = await prisma.$transaction(async (tx) => {
       await lockKey(tx, `purchase-voucher:${existing.transactionId}`);
+      if (existing.loanLineId) await lockKey(tx, `loan-line:${existing.loanLineId}`);
       const current = await tx.purchaseLine.findUnique({ where: { id: lineId }, select: { updatedAt: true } });
       if (!current || current.updatedAt.getTime() !== existing.updatedAt.getTime()) {
         throw new RequestError(409, "ဒီစာကြောင်းကို တခြားတစ်ယောက် ပြင်လိုက်ပါပြီ။ ပြန်ဖွင့်ပြီး ထပ်ကြိုးစားပါ");
@@ -1917,6 +1918,7 @@ router.delete("/lines/:id", async (req: Request, res: Response) => {
   try {
   const result = await prisma.$transaction(async (tx) => {
     await lockKey(tx, `purchase-voucher:${existing.transactionId}`);
+    if (existing.loanLineId) await lockKey(tx, `loan-line:${existing.loanLineId}`);
     if ((await tx.purchaseReturnLine.count({ where: { purchaseLineId: lid } })) > 0) {
       throw new RequestError(409, "ပြန်အမ်းစာရင်းရှိလို့ မဖျက်နိုင်ပါ");
     }

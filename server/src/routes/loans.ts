@@ -275,6 +275,7 @@ router.patch("/lines/:id", async (req: Request, res: Response) => {
   if (!parsed.success) return res.status(400).json({ error: "ပြင်မည့် ချေးလိုင်း မမှန်ပါ" });
   try {
     const updated = await prisma.$transaction(async (tx) => {
+      await lockKey(tx, `loan-line:${oneParam(req.params.id)}`);
       const line = await tx.loanLine.findUnique({
         where: { id: oneParam(req.params.id) },
         include: { voucher: true, unit: true },
@@ -346,6 +347,7 @@ router.post("/lines/:id/convert", async (req: Request, res: Response) => {
   if (!parsed.success) return res.status(400).json({ error: "ပြောင်းမည့် အရေအတွက်နှင့် ဈေး လိုအပ်သည်" });
   try {
     const result = await prisma.$transaction(async (tx) => {
+      await lockKey(tx, `loan-line:${oneParam(req.params.id)}`);
       const line = await tx.loanLine.findUnique({
         where: { id: oneParam(req.params.id) },
         include: { voucher: true, unit: true },
@@ -474,6 +476,7 @@ router.post("/lines/:id/return", async (req: Request, res: Response) => {
   if (!parsed.success) return res.status(400).json({ error: "ပြန်အပ်မည့် အရေအတွက် လိုအပ်သည်" });
   try {
     await prisma.$transaction(async (tx) => {
+      await lockKey(tx, `loan-line:${oneParam(req.params.id)}`);
       const line = await tx.loanLine.findUnique({
         where: { id: oneParam(req.params.id) },
         include: { voucher: true, unit: true },
@@ -527,6 +530,9 @@ router.delete("/:id", async (req: Request, res: Response) => {
         include: { lines: true },
       });
       if (!voucher) throw new RequestError(404, "ချေးစာရင်း မတွေ့ပါ");
+      // Lock every line, then read again: a convert may have run while we waited.
+      for (const lineId of voucher.lines.map((line) => line.id).sort()) await lockKey(tx, `loan-line:${lineId}`);
+      voucher.lines = await tx.loanLine.findMany({ where: { voucherId: voucher.id } });
       const auth = getAuth(req);
       const module = moduleOf(voucher.partyType);
       if (auth.role !== "ADMIN" && auth.permissions.modules[module] !== "edit") throw new RequestError(403, "ခွင့်မရှိပါ");

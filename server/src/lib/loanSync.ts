@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { RequestError } from "./http.js";
-import type { Db } from "./prisma.js";
+import { lockKey, type Db } from "./prisma.js";
 import { syncLoanLineToLedger } from "./stockLedger.js";
 
 export function loanStatusOf(
@@ -16,6 +16,7 @@ export function loanStatusOf(
 }
 
 async function loanQtyFromLine(db: Db, loanLineId: string, quantity: Prisma.Decimal, unitId: string) {
+  await lockKey(db, `loan-line:${loanLineId}`);
   const loan = await db.loanLine.findUnique({
     where: { id: loanLineId },
     include: { unit: { select: { quantityInBase: true } } },
