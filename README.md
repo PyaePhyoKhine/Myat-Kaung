@@ -37,7 +37,7 @@ Backup code သည် ထို PostgreSQL tools များကို Windows �
 - `Containerfile` — builds `api`, `migrate`, and `web` image targets. / `api`၊ `migrate` နှင့် `web` image target များကို တည်ဆောက်ပါသည်။
 - `deploy/Caddyfile` — Caddy reverse proxy for HTTPS and `/api` routing. / HTTPS နှင့် `/api` လမ်းကြောင်းပို့ပေးရန် Caddy reverse proxy ဖြစ်ပါသည်။
 - `server/prisma/schema.prisma` — Prisma schema.
-- `server/prisma/migrations` — sixteen migration directories. / migration ဖိုင်တွဲ ၁၆ ခု ရှိပါသည်။
+- `server/prisma/migrations` — eighteen migration directories. / migration ဖိုင်တွဲ ၁၈ ခု ရှိပါသည်။
 - `server/.env.example` — variable names only. Do not treat its placeholder text as a real secret. / variable အမည်များသာ ပါဝင်ပါသည်။ placeholder စာသားများကို တကယ့် secret အဖြစ် မယူဆပါနှင့်။
 - `docs/MIGRATION.my.md` — migration order and startup behavior (Burmese). / migration အစဉ်နှင့် စတင်လည်ပတ်ပုံ (မြန်မာလို)။
 
@@ -168,7 +168,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start.ps1
 - ဒီဆိုင်က database ကို ဆိုင်အသစ်ဆီ မကူးပါနှင့်။ Data မတူပါ။ / Do not copy this shop's database to a new shop. The data is different.
 - `server/.env` ကို တစ်ခြားစက်ကနေ ကူးမသုံးပါနှင့်။ / Do not copy `server/.env` from another machine.
 - Windows `node_modules` ကို Linux ဆီ မကူးပါနှင့်။ / Do not copy Windows `node_modules` to Linux.
-- `npm run db:push` မသုံးပါနှင့်။ / Never use `npm run db:push`.
+- `prisma db push` မသုံးပါနှင့်။ / Never use `prisma db push`.
 - Production တွင် `NODE_ENV=production` ထားပြီး setup မလုပ်ပါနှင့်။ / Do not run setup with `NODE_ENV=production`.
 
 ### လက်စစ် နည်းလမ်း · Manual way
@@ -213,6 +213,20 @@ PORT=4000
 WEB_ORIGIN="http://localhost:5173"
 TRUST_PROXY=1
 ```
+
+### Web dev server host names · Web dev server အမည်များ
+
+The Vite server accepts `localhost`, IP addresses and this computer’s name. For any other name (a Tailscale or local domain), put `VITE_ALLOWED_HOSTS=name1,name2` in `web/.env.local` and restart.
+
+Vite server က `localhost`၊ IP လိပ်စာနှင့် ဤကွန်ပျူတာအမည်ကို လက်ခံပါသည်။ အခြားအမည် (Tailscale သို့မဟုတ် local domain) ဖြင့် ဝင်လိုပါက `web/.env.local` ထဲတွင် `VITE_ALLOWED_HOSTS=name1,name2` ထည့်ပြီး ပြန်ဖွင့်ပါ။
+
+## Securing a shop computer · ဆိုင်ကွန်ပျူတာ လုံခြုံရေး
+
+The installers normally leave the app on the `postgres` superuser. Do these by hand after installing. / Installer သုံးပြီးပါက app သည် များသောအားဖြင့် `postgres` superuser ဖြင့် ချိတ်ဆက်နေပါမည်။ တပ်ဆင်ပြီးနောက် အောက်ပါတို့ကို ကိုယ်တိုင်လုပ်ပါ။
+
+- Give the app its own PostgreSQL role without superuser rights, make it the owner of the `myat_kaung` database and its objects, and put it in `DATABASE_URL`. / App အတွက် superuser မဟုတ်သော PostgreSQL user သီးခြားဖန်တီးပါ။ `myat_kaung` database နှင့် ၎င်း၏ object များ၏ owner ဖြစ်စေပြီး `DATABASE_URL` တွင် ထည့်ပါ။
+- On Windows, limit `server/.env` and `server/var` to your account, Administrators and SYSTEM (`icacls`). / Windows တွင် `server/.env` နှင့် `server/var` ကို သင့်အကောင့်၊ Administrators နှင့် SYSTEM သာ ဖတ်နိုင်အောင် `icacls` ဖြင့် သတ်မှတ်ပါ။
+- Login attempts are written to `server/var/logs/auth.log` (no passwords or tokens). / Login ဝင်ရန် ကြိုးစားမှုများကို `server/var/logs/auth.log` တွင် မှတ်ပါသည် (password နှင့် token မပါပါ)။
 
 ## Database prerequisites · Database လိုအပ်ချက်များ
 
@@ -279,14 +293,32 @@ Container deployment များတွင် `migrate` image target (တူည�
 14. `20261223020000_loan_seq_return_price`
 15. `20261223030000_payment_money_account_required`
 16. `20261223040000_applied_return_fk`
+17. `20261224000000_integrity_rules`
+18. `20261225000000_idempotency_keys`
 
-Do not use `npm run db:push` or `prisma db push` for deployment. Details of each migration are in `docs/MIGRATION.my.md`. Before deploying `check_constraints`, run the read-only queries in `docs/CHECK-PRECHECK.sql` on the target database.
+Do not use `prisma db push` for deployment. Details of each migration are in `docs/MIGRATION.my.md`. Before deploying `check_constraints`, run the read-only queries in `docs/CHECK-PRECHECK.sql` on the target database.
 
-Deployment အတွက် `npm run db:push` သို့မဟုတ် `prisma db push` ကို မသုံးပါနှင့်။ migration တစ်ခုချင်းစီ၏ အသေးစိတ်ကို `docs/MIGRATION.my.md` တွင် ကြည့်ပါ။ `check_constraints` ကို မတင်မီ target database ပေါ်တွင် `docs/CHECK-PRECHECK.sql` ထဲက read-only query များကို run ပါ။
+Deployment အတွက် `prisma db push` ကို မသုံးပါနှင့်။ migration တစ်ခုချင်းစီ၏ အသေးစိတ်ကို `docs/MIGRATION.my.md` တွင် ကြည့်ပါ။ `check_constraints` ကို မတင်မီ target database ပေါ်တွင် `docs/CHECK-PRECHECK.sql` ထဲက read-only query များကို run ပါ။
 
 The sixth migration inserts missing chart accounts, the four seed locations, and the default cash account. Startup does not rebuild journals and does not replay FIFO. Startup only checks those four location ids and inserts a location when its id is missing.
 
 ဆဌမ migration က ပျောက်နေသော စာရင်းကုဒ်များ၊ seed ဂိုဒေါင်လေးခုနှင့် default ငွေသားအကောင့်ကို ထည့်ပါသည်။ Server စဖွင့်ခြင်းက ဂျာနယ်ကို ပြန်မတည်ဆောက်ပါ၊ FIFO ကိုလည်း ပြန်မကစားပါ။ စဖွင့်ချိန်တွင် ထိုဂိုဒေါင် id လေးခုကိုသာ စစ်ပြီး id မရှိသေးသောဂိုဒေါင်ကိုသာ ထည့်ပါသည်။
+
+Migration 17 makes the database reject unbalanced journal entries, a unit that belongs to another item, and a loan whose party does not match its type. Migration 18 keeps resent-request keys across restarts.
+
+Migration ၁၇ က debit/credit မညီသော ဂျာနယ်၊ တခြားပစ္စည်း၏ unit နှင့် အမျိုးအစားမကိုက်သော ချေးစာရင်းတို့ကို database က ပယ်ချစေပါသည်။ Migration ၁၈ က ထပ်ပို့ request များ၏ key ကို server ပြန်စပြီးနောက်ပါ မှတ်ထားပါသည်။
+
+## Upgrading · ဗားရှင်းမြှင့်ခြင်း
+
+Stop the app, take a backup, then run from the repository root: / App ကို ရပ်ပြီး backup ယူပါ။ ထို့နောက် repository root မှ run ပါ:
+
+```
+git pull
+npm ci --prefix server
+npm ci --prefix web
+npm run db:migrate
+npm run build
+```
 
 ## First administrator · ပထမဆုံး စီမံခန့်ခွဲသူ (Admin)
 
@@ -391,6 +423,18 @@ The dump does not include receipt files. Restoring only the dump leaves receipt 
 
 Dump ထဲတွင် ပြေစာဖိုင်များ မပါဝင်ပါ။ Dump ကိုသာ ပြန် restore လုပ်ပါက ပြေစာ byte များ ကျန်ရစ်ခဲ့ပါမည်။
 
+### Daily copy to OneDrive (Windows) · OneDrive သို့ နေ့စဉ်ကူးခြင်း
+
+`scripts/backup-onedrive.ps1` dumps the database and copies receipts into `OneDrive\MyatKaung-Backups`, keeping 30 dumps. It reads `server/.env`; check `server/var/logs/onedrive-backup.log` for `OK`. Use `-PgBin` if PostgreSQL 16 is installed elsewhere. The dumps are not encrypted, so turn on two-step verification for the account.
+
+`scripts/backup-onedrive.ps1` သည် database dump ယူပြီး ပြေစာများနှင့်အတူ `OneDrive\MyatKaung-Backups` သို့ ကူးပါသည် (dump ၃၀ ခု သိမ်းပါသည်)။ `server/var/logs/onedrive-backup.log` တွင် `OK` ရ/မရ စစ်ပါ။ PostgreSQL 16 ကို အခြားနေရာတွင် တပ်ထားပါက `-PgBin` ကို သုံးပါ။ Dump များကို encrypt မလုပ်ထားသဖြင့် အကောင့်တွင် two-step verification ဖွင့်ပါ။
+
+```
+powershell -ExecutionPolicy Bypass -File .\scripts\backup-onedrive.ps1
+```
+
+Run it every day with Windows Task Scheduler. / Windows Task Scheduler ဖြင့် နေ့စဉ် run ပါ။
+
 ## Restore · ပြန်လည်တင်ခြင်း
 
 Practice on a new empty database that is not `myat_kaung`, `myat_kaung_test`, or `myat_kaung_restore_check`.
@@ -402,9 +446,19 @@ Practice on a new empty database that is not `myat_kaung`, `myat_kaung_test`, or
 3. Copy the receipt directories that were saved with that same dump back to `server/var/receipts` and `server/var/receipts-staging` only for the server you intend to run against the restored database. Stop writes to those directories before replacing them. / ထို dump နှင့်အတူ သိမ်းထားသော ပြေစာဖိုင်တွဲများကို restore လုပ်ထားသော database ကို run မည့် server အတွက်သာ `server/var/receipts` နှင့် `server/var/receipts-staging` သို့ ပြန်ကူးပါ။ အစားထိုးမပြုမီ ထိုဖိုင်တွဲများသို့ ရေးသားခြင်းကို ရပ်ပါ။
 4. Point a disposable `DATABASE_URL` at the restored database and check `SELECT current_database()` before starting an API against it. / Disposable `DATABASE_URL` ကို restore လုပ်ထားသော database သို့ ညွှန်းပြီး API ကို စတင်မလုပ်မီ `SELECT current_database()` ဖြင့် စစ်ပါ။
 
-The in-app restore route is `POST /api/backup/restore` with JSON `{ "confirm": "RESTORE", "file": "backup_YYYYMMDDTHHMMSSZ.dump" }`. The file must already be in the backup directory. Before restore, the API writes a `prerestore_...dump` of the current database; if that fails, restore does not run. The route then runs `pg_restore --clean --if-exists` against the database in `DATABASE_URL`. That is destructive to the selected database, and it does not restore receipt files. Do not use it against a database you need to keep. Test it only against a separate disposable database.
+The in-app restore route is `POST /api/backup/restore` with JSON `{ "confirm": "RESTORE", "file": "backup_YYYYMMDDTHHMMSSZ.dump" }`. The file must already be in the backup directory. Before restore, the API writes a `prerestore_...dump` of the current database; if that fails, restore does not run. The route then runs `pg_restore --clean --if-exists --no-owner --no-privileges` against the database in `DATABASE_URL`. That is destructive to the selected database, and it does not restore receipt files. Do not use it against a database you need to keep. Test it only against a separate disposable database.
 
-In-app restore route မှာ `POST /api/backup/restore` ဖြစ်ပြီး JSON `{ "confirm": "RESTORE", "file": "backup_YYYYMMDDTHHMMSSZ.dump" }` ကို သုံးပါသည်။ ဖိုင်သည် backup ဖိုင်တွဲထဲတွင် ရှိပြီးသား ဖြစ်ရပါမည်။ Restore မလုပ်မီ API က လက်ရှိ database ၏ `prerestore_...dump` ကို ရေးပါသည်။ ၎င်း ကျရှုံးပါက restore ကို run မလုပ်ပါ။ ထို့နောက် route က `DATABASE_URL` ထဲရှိ database ကို `pg_restore --clean --if-exists` ဖြင့် run ပါသည်။ ၎င်းသည် ရွေးထားသော database ကို ဖျက်ဆီးနိုင်ပြီး ပြေစာဖိုင်များကို ပြန် restore မလုပ်ပါ။ ထိန်းသိမ်းရန် လိုအပ်သော database ပေါ်တွင် မသုံးပါနှင့်။ သီးခြား disposable database ပေါ်တွင်သာ စမ်းပါ။
+In-app restore route မှာ `POST /api/backup/restore` ဖြစ်ပြီး JSON `{ "confirm": "RESTORE", "file": "backup_YYYYMMDDTHHMMSSZ.dump" }` ကို သုံးပါသည်။ ဖိုင်သည် backup ဖိုင်တွဲထဲတွင် ရှိပြီးသား ဖြစ်ရပါမည်။ Restore မလုပ်မီ API က လက်ရှိ database ၏ `prerestore_...dump` ကို ရေးပါသည်။ ၎င်း ကျရှုံးပါက restore ကို run မလုပ်ပါ။ ထို့နောက် route က `DATABASE_URL` ထဲရှိ database ကို `pg_restore --clean --if-exists --no-owner --no-privileges` ဖြင့် run ပါသည်။ ၎င်းသည် ရွေးထားသော database ကို ဖျက်ဆီးနိုင်ပြီး ပြေစာဖိုင်များကို ပြန် restore မလုပ်ပါ။ ထိန်းသိမ်းရန် လိုအပ်သော database ပေါ်တွင် မသုံးပါနှင့်။ သီးခြား disposable database ပေါ်တွင်သာ စမ်းပါ။
+
+The in-app restore refuses a dump taken from a database with a different name. After restoring a backup made by an older version, run `npm run db:migrate` again.
+
+Database အမည်မတူသော dump ကို app ထဲမှ restore လုပ်ခွင့် မပေးပါ။ ဗားရှင်းဟောင်း၏ backup ကို restore လုပ်ပြီးပါက `npm run db:migrate` ကို ပြန် run ပါ။
+
+## Making a release · Release ထုတ်ခြင်း
+
+1. `node scripts/pin-images.mjs` pins the base images by digest; commit the change. / Base image များကို digest ဖြင့် ပိတ်ပြီး commit လုပ်ပါ။
+2. `node scripts/release-manifest.mjs`, then commit `RELEASE-MANIFEST.json`. / Manifest ထုတ်ပြီး commit လုပ်ပါ။
+3. Push `main` and wait for CI to pass, then push a `v*` tag. CI checks the manifest on tags. / `main` ကို push ပြီး CI pass မှ `v*` tag ကို push ပါ။
 
 ## Dependency licenses · Dependency လိုင်စင်များ
 
@@ -428,7 +482,7 @@ All documentation is collected in [docs/README.md](docs/README.md). Every page i
 ### တင်သွင်းခြင်းနှင့် ထိန်းသိမ်းခြင်း · Deployment and operations
 
 - [တင်သွင်းခြင်း လမ်းညွှန် · Deployment guide](docs/DEPLOYMENT.md) — Container နှင့် container မသုံးသော တင်သွင်းမှု၊ upgrade လုပ်ခြင်း / Container and non-container deployment, upgrading.
-- [Migration လမ်းညွှန် · Migration guide](docs/MIGRATION.my.md) — Migration ၁၆ ခု၏ အစဉ်နှင့် အသေးစိတ် / The sixteen migrations in order, in detail.
+- [Migration လမ်းညွှန် · Migration guide](docs/MIGRATION.my.md) — Migration ၁၈ ခု၏ အစဉ်နှင့် အသေးစိတ် / The eighteen migrations in order, in detail.
 - [ဖြန့်ချိရန် လမ်းညွှန် · Release guide](docs/RELEASE.my.md) — Release ထုတ်ရန် စစ်ဆေးရမည့်အချက်များ / Release checklist.
 - [SECURITY.md](SECURITY.md) — လုံခြုံရေး မူဝါဒနှင့် သတင်းပို့ရန် လမ်းညွှန်ချက် / Security policy and reporting.
 - [SECURITY-RISKS.md](docs/SECURITY-RISKS.md) — လုံခြုံရေးနှင့် dependency risk မှတ်တမ်းများ / Security and dependency risk records.
