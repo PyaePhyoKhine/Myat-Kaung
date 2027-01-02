@@ -74,3 +74,24 @@ test("a POST with no answer is resent with the same key, and the next entry gets
   expect(keys[1]).toBe(keys[0]);
   expect(keys[2]).not.toBe(keys[1]);
 });
+
+test("a late 401 for an old token keeps the new sign-in", async () => {
+  setToken("old-token");
+  let answer!: (res: Response) => void;
+  vi.mocked(fetch).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+  const late = expect(api("/api/items")).rejects.toMatchObject({ status: 401 });
+  setToken("new-token");
+  answer(new Response("{}", { status: 401 }));
+  await late;
+  expect(localStorage.getItem("myat_kaung_token")).toBe("new-token");
+});
+
+test("identical POSTs sent together share one key", async () => {
+  vi.mocked(fetch).mockImplementation(async () => new Response("{}", { status: 201 }));
+  const send = () => api("/api/cash/expenses", { method: "POST", json: { amount: "7" } });
+  await Promise.all([send(), send()]);
+  const keys = vi
+    .mocked(fetch)
+    .mock.calls.map(([, init]) => (init?.headers as Record<string, string>)["Idempotency-Key"]);
+  expect(keys[1]).toBe(keys[0]);
+});

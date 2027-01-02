@@ -457,7 +457,12 @@ function AppShell() {
   }, []);
 
   useEffect(() => {
-    const dismissed = localStorage.getItem(BACKUP_REMINDER_DISMISS_KEY);
+    let dismissed: string | null = null;
+    try {
+      dismissed = localStorage.getItem(BACKUP_REMINDER_DISMISS_KEY);
+    } catch {
+      /* storage blocked: show the reminder */
+    }
     setShowBackupTip(dismissed !== todayYangon());
   }, []);
 
@@ -535,7 +540,11 @@ function AppShell() {
   }
 
   function dismissBackup() {
-    localStorage.setItem(BACKUP_REMINDER_DISMISS_KEY, todayYangon());
+    try {
+      localStorage.setItem(BACKUP_REMINDER_DISMISS_KEY, todayYangon());
+    } catch {
+      /* storage blocked: hidden until the next load */
+    }
     setShowBackupTip(false);
   }
 

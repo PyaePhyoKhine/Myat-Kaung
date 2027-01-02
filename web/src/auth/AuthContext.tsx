@@ -61,16 +61,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [unreachable, setUnreachable] = useState(false);
 
   const refresh = useCallback(async () => {
-    if (!getToken()) {
+    const token = getToken();
+    if (!token) {
       setUser(null);
       setLoading(false);
       return;
     }
     try {
       const r = await api<{ user: User }>("/api/auth/me");
+      // Someone else signed in or out while this was waiting.
+      if (getToken() !== token) return;
       setUser(asUser(r.user));
       setUnreachable(false);
     } catch (error) {
+      // A 401 has already cleared the token. Any other answer for an old sign-in is dropped.
+      const current = getToken();
+      if (current !== token && !(current === null && error instanceof ApiError && error.status === 401)) return;
       // Only the server saying "no" ends the session. A network or server error keeps the token.
       if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
         setToken(null);

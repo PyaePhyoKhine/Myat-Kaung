@@ -16,13 +16,28 @@ export class ApiError extends Error {
   }
 }
 
+/* Used when the browser refuses storage: the sign-in then lasts until the page closes. */
+let memoryToken: string | null = null;
+let memoryOnly = false;
+
 export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
+  if (memoryOnly) return memoryToken;
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return memoryToken;
+  }
 }
 
 export function setToken(token: string | null) {
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
+  memoryToken = token;
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+    memoryOnly = false;
+  } catch {
+    memoryOnly = true;
+  }
 }
 
 function clearSession() {
@@ -63,7 +78,7 @@ export function formatApiErrorMessage(error: unknown): string {
  */
 const PENDING_KEY = "myat_kaung_pending_posts";
 const PENDING_TTL_MS = 60 * 60 * 1000;
-const inFlight = new Set<string>();
+const inFlight = new Map<string, string>();
 
 type Pending = Record<string, { key: string; at: number }>;
 
@@ -116,12 +131,13 @@ export async function api<T>(
   let signature: string | null = null;
   if (init?.method?.toUpperCase() === "POST" && !path.startsWith("/api/auth") && typeof body === "string") {
     const candidate = signatureOf(`${path}\n${body}`);
-    let key = newKey();
-    if (!inFlight.has(candidate)) {
+    // A twin sent while the first is still open shares its key, so only one of them is saved.
+    let key = inFlight.get(candidate);
+    if (!key) {
       const pending = readPending();
-      key = pending[candidate]?.key ?? key;
+      key = pending[candidate]?.key ?? newKey();
       writePending({ ...pending, [candidate]: { key, at: Date.now() } });
-      inFlight.add(candidate);
+      inFlight.set(candidate, key);
       signature = candidate;
     }
     headers["Idempotency-Key"] = key;
@@ -152,7 +168,7 @@ export async function api<T>(
       signal: controller.signal,
       body,
     });
-    clearTimeout(timeout);
+    // The timer stays on until the body has arrived too.
     if (res.status !== 204) text = await res.text();
     settle(res.status);
   } catch (error) {
@@ -180,7 +196,8 @@ export async function api<T>(
     }
   }
   if (!res.ok) {
-    if (res.status === 401) clearSession();
+    // A late answer to an older sign-in must not end the current one.
+    if (res.status === 401 && getToken() === token) clearSession();
     throw new ApiError(formatApiErrorMessage(data?.error ?? data), res.status, {
       code: data?.code,
       shortages: data?.shortages,
