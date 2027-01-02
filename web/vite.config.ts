@@ -1,6 +1,16 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
+import os from "node:os";
 import path from "node:path";
+import { loadEnv } from "vite";
+
+// Vite always accepts localhost and IP addresses. Any other name in the Host header must be listed,
+// which stops a web page elsewhere from reaching this server through its own domain name.
+const machine = os.hostname().toLowerCase();
+const extraHosts = (loadEnv("development", __dirname, "").VITE_ALLOWED_HOSTS ?? "")
+  .split(",")
+  .map((host) => host.trim().toLowerCase())
+  .filter(Boolean);
 
 export default defineConfig({
   plugins: [react()],
@@ -16,7 +26,7 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
-    allowedHosts: true,
+    allowedHosts: [machine, `${machine}.local`, ...extraHosts],
     proxy: {
       "/api": { target: "http://127.0.0.1:4000", changeOrigin: true },
     },
