@@ -192,7 +192,12 @@ router.patch("/:id", async (req: Request, res: Response) => {
       await tx.buyer.create({ data: { name, userId: updated.id } });
     }
     return tx.user.findUnique({ where: { id: updated.id }, select: userSelect });
+  }).catch((error: unknown) => {
+    if (!(error instanceof RequestError)) throw error;
+    res.status(error.status).json({ error: error.message });
+    return undefined;
   });
+  if (row === undefined) return;
   if (!row) return res.status(404).json({ error: "Not found" });
   await auditFromRequest(req, "UPDATE", "user", row.id, {
     role: nextRole,
