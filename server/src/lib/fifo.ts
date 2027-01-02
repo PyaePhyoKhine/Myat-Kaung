@@ -119,16 +119,24 @@ function netShares(
     const gross = group.reduce((sum, line) => sum.add(line.lineAmount), new Prisma.Decimal(0));
     const total = totalOf.get(transactionId) ?? new Prisma.Decimal(0);
     let used = new Prisma.Decimal(0);
+    // The last line takes the rest. When rounding up earlier lines leaves it below zero,
+    // round the running total instead: no share is negative and the sum stays exact.
+    const leading = group.slice(0, -1).reduce((sum, line) => sum.add(money(line.lineAmount.mul(total).div(gross.gt(0) ? gross : 1))), new Prisma.Decimal(0));
+    const overshoots = gross.gt(0) && leading.gt(total);
+    let running = new Prisma.Decimal(0);
     group.forEach((line, index) => {
       let share = new Prisma.Decimal(0);
       if (gross.gt(0) && total.gt(0)) {
-        if (index === group.length - 1) share = money(total.sub(used));
+        if (overshoots) {
+          const before = money(running.mul(total).div(gross));
+          running = running.add(line.lineAmount);
+          share = money(running.mul(total).div(gross)).sub(before);
+        } else if (index === group.length - 1) share = money(total.sub(used));
         else {
           share = money(line.lineAmount.mul(total).div(gross));
           used = used.add(share);
         }
       }
-      if (share.lt(0)) share = new Prisma.Decimal(0);
       shares.set(line.id, share);
     });
   }
