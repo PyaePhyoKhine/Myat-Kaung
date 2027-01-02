@@ -174,7 +174,8 @@ export function LoansPage({ partyType }: { partyType: PartyType }) {
             customerId: sale ? partyId : undefined,
             supplierId: sale ? undefined : partyId,
             loanDate,
-            sequence,
+            // One sequence cannot serve several parties: the server numbers each one.
+            sequence: groups.size === 1 ? sequence : undefined,
             locationId: locationId || undefined,
             buyerId: group[0]?.buyerId || me?.id || undefined,
             confirmNegativeStock: confirmNegativeStock || undefined,
@@ -186,6 +187,8 @@ export function LoansPage({ partyType }: { partyType: PartyType }) {
             })),
           },
         });
+        // Saved rows leave the grid, so a retry after a later failure cannot save them twice.
+        setRows((current) => current.filter((row) => !group.includes(row)));
       }
       setStockWarn(null);
       setRows(initialLoanRows(me));
