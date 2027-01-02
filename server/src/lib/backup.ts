@@ -232,14 +232,25 @@ export async function createBackup(
     throw new Error(error);
   }
   await mkdir(backupDirectory, { recursive: true });
-  const createdAt = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-  const file = `${prefix}_${createdAt}.dump`;
-  const target = path.join(backupDirectory, file);
+  // Reserve the name first. A second backup in the same second takes the next free one.
+  let file = "";
+  let target = "";
+  for (let second = 0; !target; second += 1) {
+    const stamp = new Date(Date.now() + second * 1000).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+    file = `${prefix}_${stamp}.dump`;
+    try {
+      await writeFile(path.join(backupDirectory, file), "", { flag: "wx" });
+      target = path.join(backupDirectory, file);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST" || second >= 60) throw error;
+    }
+  }
   try {
     await execFileAsync(dump, ["--format=custom", "--file", target], { windowsHide: true, env: connectionEnv(databaseUrl) });
   } catch (error) {
     const err = error as { stderr?: string };
     if (err.stderr) console.error("pg_dump stderr:", err.stderr);
+    await unlink(target).catch(() => undefined);
     const message = "pg_dump မအောင်ပါ။ PostgreSQL client နှင့် database ချိတ်ဆက်မှုကို စစ်ပါ။";
     await writeManifest({ ...(await readManifest()), lastError: message });
     throw new Error(message);
