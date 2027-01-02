@@ -1,7 +1,8 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { prisma } from "../lib/prisma.js";
+import { lockKey, prisma } from "../lib/prisma.js";
+import { RequestError } from "../lib/http.js";
 import { auditFromRequest } from "../lib/auditLog.js";
 import { passwordPolicyError } from "../lib/passwordPolicy.js";
 import {
@@ -89,14 +90,6 @@ const createSchema = z.object({
   role: z.enum(["ADMIN", "ENTRY", "READ_ONLY"]).default("ENTRY"),
 });
 
-async function activeAdmins() {
-  const rows = await prisma.user.findMany({
-    where: { role: "ADMIN" },
-    select: { id: true, permissions: true },
-  });
-  return rows.filter((row) => !accountDisabled(row.permissions));
-}
-
 router.post("/", async (req: Request, res: Response) => {
   const parsed = createSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "အချက်အလက် မပြည့်ပါ" });
@@ -165,10 +158,6 @@ router.patch("/:id", async (req: Request, res: Response) => {
   }
   const wasActiveAdmin = normalizeRole(existing.role) === "ADMIN" && !accountDisabled(existing.permissions);
   const staysActiveAdmin = nextRole === "ADMIN" && !nextDisabled;
-  if (wasActiveAdmin && !staysActiveAdmin) {
-    const admins = await activeAdmins();
-    if (admins.length <= 1) return res.status(400).json({ error: "Admin အကောင့် တစ်ခု အနည်းဆုံး ချန်ထားပါ" });
-  }
   for (const key of MODULE_KEYS) {
     if (!parsed.data.permissions.modules[key]) {
       return res.status(400).json({ error: "ခွင့်ပြုချက် မပြည့်ပါ" });
@@ -177,6 +166,14 @@ router.patch("/:id", async (req: Request, res: Response) => {
   const passwordHash = parsed.data.password ? await bcrypt.hash(parsed.data.password, 10) : undefined;
   const storedPermissions = permissionsForStorage(parsed.data.permissions, nextDisabled);
   const row = await prisma.$transaction(async (tx) => {
+    // Count under a lock, so two demotions cannot both see a second admin.
+    if (wasActiveAdmin && !staysActiveAdmin) {
+      await lockKey(tx, "active-admins");
+      const admins = await tx.user.findMany({ where: { role: "ADMIN" }, select: { id: true, permissions: true } });
+      if (!admins.some((admin) => admin.id !== id && !accountDisabled(admin.permissions))) {
+        throw new RequestError(400, "Admin အကောင့် တစ်ခု အနည်းဆုံး ချန်ထားပါ");
+      }
+    }
     const updated = await tx.user.update({
       where: { id },
       data: {
