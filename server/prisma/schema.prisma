@@ -856,3 +856,14 @@ model LoanLine {
   @@index([status])
   @@map("loan_lines")
 }
+
+model IdempotencyKey {
+  key       String   @id
+  done      Boolean  @default(false)
+  status    Int      @default(0)
+  body      Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("idempotency_keys")
+}

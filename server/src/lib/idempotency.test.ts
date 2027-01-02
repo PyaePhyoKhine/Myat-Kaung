@@ -2,9 +2,15 @@ import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import test from "node:test";
 import express from "express";
-import { idempotency } from "./idempotency.js";
+import { assignDisposableDatabase } from "./disposableDatabase.js";
+
+if (!process.env.TEST_DATABASE_URL) throw new Error("TEST_DATABASE_URL is required; refusing to skip database integration tests");
 
 test("a resent POST with the same key saves once", async () => {
+  assignDisposableDatabase();
+  const { idempotency } = await import("./idempotency.js");
+  const { prisma } = await import("./prisma.js");
+  await prisma.$executeRaw`DELETE FROM idempotency_keys`;
   let saved = 0;
   let failNext = false;
   const app = express();
@@ -46,6 +52,8 @@ test("a resent POST with the same key saves once", async () => {
     assert.equal((await send("c")).status, 500);
     assert.equal((await send("c")).status, 201);
     assert.equal(saved, 3);
+    const [stored] = await prisma.$queryRaw<{ count: number }[]>`SELECT COUNT(*)::int AS count FROM idempotency_keys WHERE done`;
+    assert.equal(stored?.count, 3);
   } finally {
     server.close();
   }
