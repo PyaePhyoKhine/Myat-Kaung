@@ -3,7 +3,6 @@ package-lock.json,ansi-regex,6.6.0,MIT
 package-lock.json,ansi-styles,6.2.3,MIT
 package-lock.json,chalk,6.0.1,MIT
 package-lock.json,cliui,9.0.1,ISC
-package-lock.json,concurrently,10.1.0,MIT
 package-lock.json,emoji-regex,10.6.0,MIT
 package-lock.json,escalade,3.2.0,MIT
 package-lock.json,get-caller-file,2.0.5,ISC

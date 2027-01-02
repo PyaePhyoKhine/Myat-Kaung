@@ -13,10 +13,6 @@
     "db:studio": "npm run db:studio --prefix server",
     "dev:api": "npm run dev --prefix server",
     "dev:web": "npm run dev --prefix web",
-    "build": "npm run build --prefix server && npm run build --prefix web",
-    "dev:all": "concurrently -k -s first npm:dev:api npm:dev:web"
-  },
-  "devDependencies": {
-    "concurrently": "^10.1.0"
+    "build": "npm run build --prefix server && npm run build --prefix web"
   }
 }

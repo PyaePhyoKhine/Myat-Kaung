@@ -43,7 +43,7 @@ npm ci --prefix server
 npm ci --prefix web
 npm run db:generate --prefix server
 npm run db:migrate
-npm run dev:all
+bash scripts/start.sh      # Windows: scripts\start.ps1
 ```
 
 `server/.env` ကို `server/.env.example` မှ ကူးပြီး ကိုယ်ပိုင် `DATABASE_URL` နှင့် `JWT_SECRET` (အနည်းဆုံး ၃၂ လုံး) ကို ဖြည့်ပါ။ Web ကို `http://localhost:5173` တွင် ဖွင့်ပါ — `npm run dev:web` က `/api` ကို port `4000` သို့ proxy လုပ်ပါသည်။
@@ -58,7 +58,6 @@ Root (`package.json`):
 | --- | --- |
 | `npm run setup` | Project setup script (`scripts/setup.mjs`)။ / Project setup script. |
 | `npm run install:all` | `server` နှင့် `web` တို့တွင် `npm install` run ပါသည်။ / Runs `npm install` in `server` and `web`. |
-| `npm run dev:all` | API (`tsx watch`) နှင့် web (Vite) ကို တစ်ပြိုင်နက် run ပါသည် (`concurrently`)။ / Runs API and web together. |
 | `npm run dev:api` / `npm run dev:web` | သီးခြား dev server များ။ / Individual dev servers. |
 | `npm run build` | Server နှင့် web production build နှစ်ခုစလုံး။ / Builds both server and web for production. |
 | `npm test` | Server integration test များနှင့် web unit test များ နှစ်ခုစလုံး။ / Runs server integration tests and web unit tests. |

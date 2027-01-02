@@ -65,7 +65,7 @@ npm run build --prefix web
 
 - `npm run build --prefix server` က `prisma generate` ကို `tsc` မလုပ်မီ run ပါသည်။ `prisma.config.ts` က `DATABASE_URL` ကို ဖတ်သောကြောင့် build မလုပ်မီ သတ်မှတ်ထားပါ။ Generation အတွက်သာ dummy URL ဖြင့် လုံလောက်ပါသည် — database ချိတ်ဆက်မှု မဖွင့်ပါ။ / `npm run build --prefix server` runs `prisma generate` before `tsc`. `prisma.config.ts` reads `DATABASE_URL`, so set it before building. A dummy URL is enough for generation alone — no database connection is opened.
 - `npm start --prefix server` သည် working directory ကို `server` အဖြစ် သတ်မှတ်ပြီး `node dist/index.js` ကို run ပါသည်။ ကိုယ်တိုင် run ပါက `server` ဖိုဒါထဲကပဲ run ပါ — receipt နှင့် backup လမ်းကြောင်းများသည် ထို package root အောက်တွင်သာ မူလရှိပါသည်။ / `npm start --prefix server` sets the working directory to `server` and runs `node dist/index.js`. If you run it yourself, run it from the `server` folder — receipt and backup paths default under that package root.
-- Development အတွက် `npm run dev:all` (`tsx watch` + Vite) ကို သုံးပါ — production စတင် command မဟုတ်ပါ။ / For development use `npm run dev:all` (`tsx watch` + Vite) — it is not the production start command.
+- Development အတွက် `scripts/start.sh` / `scripts\start.ps1` (`tsx watch` + Vite) ကို သုံးပါ — production စတင် command မဟုတ်ပါ။ / For development use `scripts/start.sh` / `scripts\start.ps1` (`tsx watch` + Vite) — it is not the production start command.
 - Vite က `web/dist` ထဲသို့ ရေးပါသည်။ API က ထိုဖိုင်များကို ဝန်ဆောင်မှု မပေးပါ — production တွင် Caddy (သို့မဟုတ် အခြား static server + reverse proxy) လိုအပ်ပါသည်။ / Vite writes to `web/dist`. The API does not serve those files — production needs Caddy (or another static server + reverse proxy).
 
 ## ကျန်းမာရေး စစ်ဆေးမှု · Health checks
