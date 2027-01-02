@@ -261,12 +261,16 @@ router.delete("/sales/:id", requireModule("sales"), async (req: Request, res: Re
   }
   try {
     await prisma.$transaction(async (tx) => {
+      // Same key as payments. Sorted, so two deletes cannot wait on each other.
+      const appliedVoucherId = existing.appliedToTransactionId ?? existing.saleId;
+      for (const voucherId of [...new Set([existing.saleId, appliedVoucherId])].sort()) {
+        await lockKey(tx, `sale-voucher:${voucherId}`);
+      }
       await assertNotBankMatched(tx, "SALES_RETURN", [id]);
       await tx.stockLedgerEntry.deleteMany({ where: { sourceType: "SALES_RETURN", sourceId: { in: existing.lines.map((line) => line.id) } } });
       await removeJournal("SALES_RETURN", id, tx);
       await tx.salesReturn.delete({ where: { id } });
       const appliedId = existing.appliedToTransactionId ?? existing.saleId;
-      if (appliedId !== existing.saleId) await lockKey(tx, `sale-voucher:${appliedId}`);
       await applySaleCredit(appliedId, tx);
       if (appliedId !== existing.saleId) await applySaleCredit(existing.saleId, tx);
       await refreshReceivableStatus(existing.saleId, tx);
@@ -372,6 +376,11 @@ router.delete("/purchases/:id", requireModule("purchases"), async (req: Request,
   }
   try {
     await prisma.$transaction(async (tx) => {
+      // Same key as payments. Sorted, so two deletes cannot wait on each other.
+      const appliedVoucherId = existing.appliedToTransactionId ?? existing.purchaseId;
+      for (const voucherId of [...new Set([existing.purchaseId, appliedVoucherId])].sort()) {
+        await lockKey(tx, `purchase-voucher:${voucherId}`);
+      }
       await assertNotBankMatched(tx, "PURCHASE_RETURN", [id]);
       await tx.stockLedgerEntry.deleteMany({
         where: { sourceType: "PURCHASE_RETURN", sourceId: { in: existing.lines.map((line) => line.id) } },
@@ -379,7 +388,6 @@ router.delete("/purchases/:id", requireModule("purchases"), async (req: Request,
       await removeJournal("PURCHASE_RETURN", id, tx);
       await tx.purchaseReturn.delete({ where: { id } });
       const appliedId = existing.appliedToTransactionId ?? existing.purchaseId;
-      if (appliedId !== existing.purchaseId) await lockKey(tx, `purchase-voucher:${appliedId}`);
       await applyPurchaseCredit(appliedId, tx);
       if (appliedId !== existing.purchaseId) await applyPurchaseCredit(existing.purchaseId, tx);
       await refreshPayableStatus(existing.purchaseId, tx);

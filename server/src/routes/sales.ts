@@ -1501,7 +1501,7 @@ export async function recordSalePayment(input: {
   audit?: (db: Db, paymentId: string) => Promise<void>;
 }) {
   return prisma.$transaction(async (db) => {
-    await lockKey(db, `sale-payment:${input.transactionId}`);
+    await lockKey(db, `sale-voucher:${input.transactionId}`);
     const tx = await db.saleTransaction.findUnique({
       where: { id: input.transactionId },
       select: { id: true, totalAmount: true, returnCredit: true },
@@ -1579,6 +1579,7 @@ router.delete("/payments/:id", async (req: Request, res: Response) => {
     return res.status(404).json({ error: "Not found" });
   }
   await prisma.$transaction(async (tx) => {
+    await lockKey(tx, `sale-voucher:${existing.transactionId}`);
     await assertNotBankMatched(tx, "SALE_PAYMENT", [existing.id]);
     await tx.salePayment.delete({ where: { id: existing.id } });
     await removeJournal("SALE_PAYMENT", existing.id, tx);
