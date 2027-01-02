@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api";
 import { Button, DataTable, EmptyState, InlineAlert, Num, ReportSheet, Skeleton, TableWrap } from "../../components/ui";
@@ -57,11 +57,15 @@ export function LedgerPage() {
     setAccountsReady(true);
   }, []);
 
+  const ledgerTicket = useRef(0);
+
   const loadLedger = useCallback(async () => {
     if (!accountId) return;
     const qs = new URLSearchParams({ accountId, from, to });
+    const ticket = ++ledgerTicket.current;
     const data = await api<Ledger>(`/api/accounting/ledger?${qs}`);
-    setLedger(data);
+    // An earlier account or period that answers late is ignored.
+    if (ticket === ledgerTicket.current) setLedger(data);
   }, [accountId, from, to]);
 
   useEffect(() => {

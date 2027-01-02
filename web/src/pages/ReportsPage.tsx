@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, useRef } from "react";
 import { RefreshCw } from "lucide-react";
 import { api, getToken } from "../api";
 import { CellAutocomplete } from "../components/CellAutocomplete";
@@ -228,6 +228,10 @@ export function ReportsPage() {
   const [loanIn, setLoanIn] = useState<LoanReportRow[]>([]);
   const [loanBusy, setLoanBusy] = useState(false);
 
+  // Only the newest request of each kind may update the screen.
+  const summaryTicket = useRef(0);
+  const profitTicket = useRef(0);
+
   const loadItems = useCallback(async () => {
     const data = await api<ItemOpt[]>("/api/items");
     setItems(data);
@@ -244,6 +248,7 @@ export function ReportsPage() {
   }, [loadItems, loadParties]);
 
   const loadSummary = useCallback(async () => {
+    const ticket = ++summaryTicket.current;
     setError(null);
     setSummaryBusy(true);
     try {
@@ -251,12 +256,13 @@ export function ReportsPage() {
       if (supplierId) qs.set("supplierId", supplierId);
       if (customerId) qs.set("customerId", customerId);
       const data = await api<SummaryRes>(`/api/reports/summary?${qs.toString()}`);
-      setSummary(data);
+      if (ticket === summaryTicket.current) setSummary(data);
     } catch (e) {
+      if (ticket !== summaryTicket.current) return;
       setError(e instanceof Error ? e.message : "အကျဉ်းချုပ် မဖွင့်နိုင်ပါ");
       setSummary(null);
     } finally {
-      setSummaryBusy(false);
+      if (ticket === summaryTicket.current) setSummaryBusy(false);
     }
   }, [from, to, supplierId, customerId]);
 
@@ -265,16 +271,18 @@ export function ReportsPage() {
   }, [loadSummary]);
 
   const loadItemProfit = useCallback(async () => {
+    const ticket = ++profitTicket.current;
     setError(null);
     setProfitBusy(true);
     setItemProfit(null);
     try {
       const data = await api<ProfitRes>(`/api/reports/item-profit?from=${from}&to=${to}`);
-      setItemProfit(data);
+      if (ticket === profitTicket.current) setItemProfit(data);
     } catch (e) {
+      if (ticket !== profitTicket.current) return;
       setError(e instanceof Error ? e.message : "မဖွင့်နိုင်ပါ");
     } finally {
-      setProfitBusy(false);
+      if (ticket === profitTicket.current) setProfitBusy(false);
     }
   }, [from, to]);
 

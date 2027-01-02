@@ -14,6 +14,7 @@ function asAccounts(rows: MoneyAccountRef[]): MoneyAccountRef[] {
 }
 
 function loadAccounts(force: boolean): Promise<MoneyAccountRef[]> {
+  // A forced reload that a newer one overtook hands back the newer result.
   if (!force && cached) return Promise.resolve(cached);
   if (!force && pending) return pending;
   const ticket = ++generation;
@@ -24,7 +25,7 @@ function loadAccounts(force: boolean): Promise<MoneyAccountRef[]> {
         cached = next;
         pending = null;
       }
-      return ticket === generation ? cached ?? next : next;
+      return ticket === generation ? next : (pending ?? loadAccounts(false));
     })
     .catch((error: unknown) => {
       if (ticket === generation) pending = null;

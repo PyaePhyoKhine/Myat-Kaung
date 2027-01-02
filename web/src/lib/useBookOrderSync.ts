@@ -15,15 +15,18 @@ export function useBookOrderSync({
   markDirty: () => void;
   flush: (workingRows: Array<{ lineId?: string; date: string }>) => Promise<boolean>;
 } {
-  const orderDirty = useRef(false);
+  // Counting changes keeps a reorder made during a save from being marked as saved.
+  const changes = useRef(0);
+  const saved = useRef(0);
 
   const markDirty = useCallback(() => {
-    orderDirty.current = true;
+    changes.current += 1;
   }, []);
 
   const flush = useCallback(
     async (workingRows: Array<{ lineId?: string; date: string }>) => {
-      if (!orderDirty.current) return false;
+      const target = changes.current;
+      if (target === saved.current) return false;
       try {
         const groups = orderedLineIdsByDate(workingRows, (row) => row.date);
         for (const [date, lineIds] of groups) {
@@ -33,7 +36,7 @@ export function useBookOrderSync({
             json: { [dateField]: date, sequence, lineIds },
           });
         }
-        orderDirty.current = false;
+        saved.current = target;
         return false;
       } catch {
         return true;
